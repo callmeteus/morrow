@@ -376,12 +376,9 @@ public final class InputLogic {
      */
     public boolean onUpdateSelection(final int oldSelStart, final int oldSelEnd,
             final int newSelStart, final int newSelEnd, final SettingsValues settingsValues) {
-        // gti.dev: WebView/Chrome deliver selection callbacks asynchronously, so a legitimate
-        // update often looks "belated" against our pre-updated expected cursor. When a word is
-        // composing, do not discard it: resetEntireInputState below finishes composing and
-        // resyncs the cache, which is what makes the browser emit input/change events.
-        if (mConnection.isBelatedExpectedUpdate(oldSelStart, newSelStart, oldSelEnd, newSelEnd)
-                && !mWordComposer.isComposingWord()) {
+        // Every letter typed moves the cursor, so expected updates must stop here even while a word
+        // is composing: going on would reset the word on each letter and turn off the corrections.
+        if (mConnection.isBelatedExpectedUpdate(oldSelStart, newSelStart, oldSelEnd, newSelEnd)) {
             return false;
         }
         // TODO: the following is probably better done in resetEntireInputState().

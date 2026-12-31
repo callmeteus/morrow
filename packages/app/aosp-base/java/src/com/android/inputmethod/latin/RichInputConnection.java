@@ -317,17 +317,15 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         // that is before the cursor, so this actually works, but it's terribly confusing. Fix this.
         // gti.dev: capture whether the editor has an active composing region before the
         // cache is cleared. WebView/Chrome keep composing alive and do not dispatch
-        // input/change events until it ends, so finish it once here, before the commit.
-        // The text passed to commitText is already the full word, so this cannot duplicate.
+        // input/change events until it ends, so it is finished once, below.
+        // The word replaces the composing text before that: finishing first would leave the
+        // composing text in the editor and commitText would then write the word again after it.
         final boolean hadComposing = mComposingActive;
         mExpectedSelStart += text.length() - mComposingText.length();
         mExpectedSelEnd = mExpectedSelStart;
         mComposingText.setLength(0);
         mComposingActive = false;
         if (isConnected()) {
-            if (hadComposing) {
-                mIC.finishComposingText();
-            }
             mTempObjectForCommitText.clear();
             mTempObjectForCommitText.append(text);
             final CharacterStyle[] spans = mTempObjectForCommitText.getSpans(
@@ -355,7 +353,12 @@ public final class RichInputConnection implements PrivateCommandPerformer {
             final CharSequence toCommit = mTempObjectForCommitText.getSpans(
                     0, mTempObjectForCommitText.length(), CharacterStyle.class).length == 0
                     ? mTempObjectForCommitText.toString() : mTempObjectForCommitText;
-            mIC.commitText(toCommit, newCursorPosition);
+            if (hadComposing) {
+                mIC.setComposingText(toCommit, newCursorPosition);
+                mIC.finishComposingText();
+            } else {
+                mIC.commitText(toCommit, newCursorPosition);
+            }
         }
     }
 
