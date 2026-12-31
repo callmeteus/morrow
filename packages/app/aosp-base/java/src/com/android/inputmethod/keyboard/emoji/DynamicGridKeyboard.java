@@ -44,6 +44,7 @@ final class DynamicGridKeyboard extends Keyboard {
     private final int mHorizontalStep;
     private final int mVerticalStep;
     private final int mColumnsNum;
+    private final int mKeyWidth;
     private final int mMaxKeyCount;
     private final boolean mIsRecents;
     private final ArrayDeque<GridKey> mGridKeys = new ArrayDeque<>();
@@ -56,9 +57,14 @@ final class DynamicGridKeyboard extends Keyboard {
         super(templateKeyboard);
         final Key key0 = getTemplateKey(TEMPLATE_KEY_CODE_0);
         final Key key1 = getTemplateKey(TEMPLATE_KEY_CODE_1);
-        mHorizontalStep = Math.abs(key1.getX() - key0.getX());
+        final int emojiStep = Math.abs(key1.getX() - key0.getX());
         mVerticalStep = key0.getHeight() + mVerticalGap;
-        mColumnsNum = mBaseWidth / mHorizontalStep;
+        // Emoticons are whole strings, so they need wider cells to be readable.
+        mColumnsNum = categoryId == EmojiCategory.ID_EMOTICONS
+                ? EmojiCategory.EMOTICON_COLUMNS : mBaseWidth / emojiStep;
+        mHorizontalStep = categoryId == EmojiCategory.ID_EMOTICONS
+                ? mBaseWidth / mColumnsNum : emojiStep;
+        mKeyWidth = mHorizontalStep - (emojiStep - key0.getWidth());
         mMaxKeyCount = maxKeyCount;
         mIsRecents = categoryId == EmojiCategory.ID_RECENTS;
         mPrefs = prefs;
@@ -105,7 +111,7 @@ final class DynamicGridKeyboard extends Keyboard {
         }
         synchronized (mLock) {
             mCachedGridKeys = null;
-            final GridKey key = new GridKey(usedKey);
+            final GridKey key = new GridKey(usedKey, mKeyWidth);
             while (mGridKeys.remove(key)) {
                 // Remove duplicate keys.
             }
@@ -240,9 +246,16 @@ final class DynamicGridKeyboard extends Keyboard {
     static final class GridKey extends Key {
         private int mCurrentX;
         private int mCurrentY;
+        private final int mGridWidth;
 
-        public GridKey(final Key originalKey) {
+        public GridKey(final Key originalKey, final int gridWidth) {
             super(originalKey);
+            mGridWidth = gridWidth;
+        }
+
+        @Override
+        public int getWidth() {
+            return mGridWidth;
         }
 
         public void updateCoordinates(final int x0, final int y0, final int x1, final int y1) {

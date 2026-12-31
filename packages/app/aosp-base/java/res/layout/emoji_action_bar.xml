@@ -9,8 +9,7 @@
     android:layout_height="48dp"
     android:gravity="center_vertical"
     android:paddingStart="12dp"
-    android:paddingEnd="12dp"
-    android:background="#FF202124">
+    android:paddingEnd="12dp">
 
     <TextView
         android:id="@+id/emoji_keyboard_alphabet_left"
@@ -51,20 +50,6 @@
         android:textStyle="bold"
         android:hapticFeedbackEnabled="false"
         android:soundEffectsEnabled="false" />
-
-    <View android:layout_width="10dp" android:layout_height="1dp" />
-
-    <ImageButton
-        android:id="@+id/emoji_keyboard_sticker"
-        android:layout_width="44dp"
-        android:layout_height="38dp"
-        android:src="@drawable/ic_sticker"
-        android:tint="#FFE8EAED"
-        android:background="@drawable/tools_pill_bg"
-        android:scaleType="centerInside"
-        android:hapticFeedbackEnabled="false"
-        android:soundEffectsEnabled="false"
-        android:contentDescription="@string/emoji_sticker_desc" />
 
     <View android:layout_width="10dp" android:layout_height="1dp" />
 

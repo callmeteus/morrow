@@ -5,17 +5,19 @@
 package com.android.inputmethod.latin.gif;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.Typeface;
 import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.util.LruCache;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,10 +27,13 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 
 import com.android.inputmethod.keyboard.KeyboardActionListener;
+import com.android.inputmethod.keyboard.emoji.ActionBarHighlight;
+import com.android.inputmethod.keyboard.emoji.DeleteKeyOnTouchListener;
 import com.android.inputmethod.latin.R;
 import com.android.inputmethod.latin.common.Constants;
 
@@ -43,6 +48,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class GifPaletteView extends LinearLayout implements View.OnClickListener {
+    private static final int COLUMNS = 2;
+    // Very tall or very wide GIFs are cropped so that one of them does not fill the panel.
+    private static final float MIN_ASPECT = 0.5f;
+    private static final float MAX_ASPECT = 1.5f;
+    private static final int HINT_ALPHA = 0xA0;
+    private static final int FIELD_ALPHA = 0x26;
+
     private KeyboardActionListener mKeyboardActionListener =
             KeyboardActionListener.EMPTY_LISTENER;
     private GifCommitListener mGifCommitListener = null;
@@ -63,15 +75,22 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
                     return 1;
                 }
             };
-    private final ColorDrawable mPlaceholder = new ColorDrawable(Color.parseColor("#FF3C4043"));
+    private final ColorDrawable mPlaceholder = new ColorDrawable(Color.TRANSPARENT);
 
     private EditText mSearch;
     private TextView mStatus;
     private Runnable mSearchRequestListener = null;
     // gti.dev: infinite scroll state.
     private RecyclerView mGrid;
-    private GridLayoutManager mGridLayoutManager;
-    private String mCurrentQuery = "happy";
+    private StaggeredGridLayoutManager mGridLayoutManager;
+    private final DeleteKeyOnTouchListener mDeleteKeyOnTouchListener =
+            new DeleteKeyOnTouchListener();
+    private ImageButton mBack;
+    private LinearLayout mTopics;
+    private Runnable mSearchCloseListener = null;
+    private boolean mSearchEditing = false;
+    private int mPanelHeight = ViewGroup.LayoutParams.WRAP_CONTENT;
+    private String mCurrentQuery = null;
     private String mCursor = null;
     private boolean mHasMore = false;
     private boolean mIsLoading = false;
@@ -86,19 +105,33 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
         mSearch = findViewById(R.id.gif_search);
         mStatus = findViewById(R.id.gif_status);
         mGrid = findViewById(R.id.gif_grid);
-        mGridLayoutManager = new GridLayoutManager(getContext(), 3);
+        mGridLayoutManager = new StaggeredGridLayoutManager(COLUMNS,
+                StaggeredGridLayoutManager.VERTICAL);
         mGrid.setLayoutManager(mGridLayoutManager);
         mGrid.setAdapter(mAdapter);
         // gti.dev: load the next page when the user scrolls near the end.
         mGrid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(final RecyclerView rv, final int dx, final int dy) {
                 if (dy <= 0 || mIsLoading || !mHasMore) return;
-                final int last = mGridLayoutManager.findLastVisibleItemPosition();
+                int last = 0;
+                for (final int position : mGridLayoutManager.findLastVisibleItemPositions(null)) {
+                    last = Math.max(last, position);
+                }
                 final int total = mAdapter.getItemCount();
                 if (last >= total - 4) loadMore();
             }
         });
-        findViewById(R.id.gif_back_key).setOnClickListener(this);
+        mBack = findViewById(R.id.gif_back_key);
+        mBack.setOnClickListener(this);
+        final int textColor = ActionBarHighlight.getTextColor(getContext());
+        final int hintColor = ColorUtils.setAlphaComponent(textColor, HINT_ALPHA);
+        mBack.setImageTintList(ColorStateList.valueOf(textColor));
+        mSearch.setTextColor(textColor);
+        mSearch.setHintTextColor(hintColor);
+        mSearch.setBackgroundTintList(ColorStateList.valueOf(
+                ColorUtils.setAlphaComponent(textColor, FIELD_ALPHA)));
+        mStatus.setTextColor(hintColor);
+        setupTopics();
         setupActionBar();
         // gti.dev: an EditText inside an IME cannot raise the software keyboard
         // on its own. Ask LatinIME to show the normal keyboard and route typed
@@ -112,18 +145,54 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
             // window behind the IME. Text is routed in via appendSearchText().
             return true;
         });
-        mSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void afterTextChanged(Editable s) { load(s.toString()); }
-        });
-        mMainHandler.postDelayed(() -> load("happy"), 250);
+    }
+
+    private void setupTopics() {
+        mTopics = findViewById(R.id.gif_topics);
+        final int padding = Math.round(12 * getResources().getDisplayMetrics().density);
+        for (final String topic : getResources().getStringArray(R.array.gif_topics)) {
+            final TextView chip = new TextView(getContext());
+            chip.setText(topic);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(padding, 0, padding, 0);
+            chip.setTextSize(14);
+            chip.setOnClickListener(v -> load(topic));
+            mTopics.addView(chip, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+    }
+
+    private void highlightTopic(final String query) {
+        final int color = ActionBarHighlight.getTextColor(getContext());
+        for (int i = 0; i < mTopics.getChildCount(); i++) {
+            final TextView chip = (TextView) mTopics.getChildAt(i);
+            final boolean active = query.contentEquals(chip.getText());
+            chip.setTextColor(active ? color : ColorUtils.setAlphaComponent(color, HINT_ALPHA));
+            chip.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+        }
+    }
+
+    /**
+     * Loads the first topic the first time the panel opens. Nothing is requested before that.
+     */
+    public void onShown() {
+        ActionBarHighlight.setActive(findViewById(R.id.emoji_action_bar), R.id.emoji_keyboard_gif);
+        if (mCurrentQuery == null || (mGifs.isEmpty() && !mIsLoading)) {
+            load(mCurrentQuery == null ? getDefaultTopic() : mCurrentQuery);
+        }
+    }
+
+    private String getDefaultTopic() {
+        return getResources().getStringArray(R.array.gif_topics)[0];
     }
 
     /** New search: reset pagination and load the first page. */
     private void load(final String query) {
-        final String q = query.trim().isEmpty() ? "happy" : query.trim();
+        final String q = query.trim().isEmpty() ? getDefaultTopic() : query.trim();
         mCurrentQuery = q;
+        highlightTopic(q);
+        mGifs.clear();
+        mAdapter.notifyDataSetChanged();
         mCursor = null;
         mHasMore = false;
         mStatus.setText(R.string.gif_searching);
@@ -150,7 +219,6 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
         mIsLoading = true;
         final String query = mCurrentQuery;
         final String cursor = mCursor;
-        mStatus.setText(R.string.gif_searching);
         mExecutor.execute(() -> {
             final GifJifClient.Result page = GifJifClient.searchPage(query, cursor);
             mMainHandler.post(() -> {
@@ -177,19 +245,11 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
     private void setupActionBar() {
         final View bar = findViewById(R.id.emoji_action_bar);
         if (bar == null) return;
-        com.android.inputmethod.keyboard.emoji.ActionBarHighlight.setActive(
-                bar, R.id.emoji_keyboard_gif);
         final TextView abc = bar.findViewById(R.id.emoji_keyboard_alphabet_left);
         if (abc != null) {
             abc.setText("ABC");
             abc.setOnClickListener(v -> mKeyboardActionListener.onCodeInput(
                     Constants.CODE_ALPHA_FROM_EMOJI, Constants.NOT_A_COORDINATE,
-                    Constants.NOT_A_COORDINATE, false));
-        }
-        final View gifTab = bar.findViewById(R.id.emoji_keyboard_gif);
-        if (gifTab != null) {
-            gifTab.setOnClickListener(v -> mKeyboardActionListener.onCodeInput(
-                    Constants.CODE_GIF, Constants.NOT_A_COORDINATE,
                     Constants.NOT_A_COORDINATE, false));
         }
         // gti.dev: the smiley button switches back to the emoji palette.
@@ -207,9 +267,7 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
         }
         final ImageButton delete = bar.findViewById(R.id.emoji_keyboard_delete);
         if (delete != null) {
-            delete.setOnClickListener(v -> mKeyboardActionListener.onCodeInput(
-                    Constants.CODE_DELETE, Constants.NOT_A_COORDINATE,
-                    Constants.NOT_A_COORDINATE, false));
+            delete.setOnTouchListener(mDeleteKeyOnTouchListener);
         }
     }
 
@@ -229,21 +287,61 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
         mSearchRequestListener = listener;
     }
 
-    /** gti.dev: while searching, show only the search header; the alphabet
-     *  keyboard is displayed underneath by KeyboardSwitcher. */
-    public void setSearchEditing(final boolean editing) {
-        final View grid = findViewById(R.id.gif_grid);
-        if (grid != null) grid.setVisibility(editing ? View.GONE : View.VISIBLE);
-        if (mStatus != null) mStatus.setVisibility(editing ? View.GONE : View.VISIBLE);
-        // Adjust our height so the panel shrinks to the header while searching.
-        // The parent is a FrameLayout, so use generic ViewGroup.LayoutParams.
-        final android.view.ViewGroup.LayoutParams lp = getLayoutParams();
-        lp.height = editing ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                : android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+    /**
+     * Sets what closes the search field and brings the results back.
+     *
+     * @param listener run when the user leaves the search without submitting it
+     */
+    public void setSearchCloseListener(final Runnable listener) {
+        mSearchCloseListener = listener;
+    }
+
+    /**
+     * Sets the height of the whole panel, normally the same as the keyboard.
+     *
+     * @param height height in pixels
+     */
+    public void setPanelHeight(final int height) {
+        mPanelHeight = height;
+        applyHeight(height);
+    }
+
+    private void applyHeight(final int height) {
+        final ViewGroup.LayoutParams lp = getLayoutParams();
+        lp.height = height;
         setLayoutParams(lp);
     }
 
-    /** gti.dev: called by LatinIME while the normal keyboard types into the search field. */
+    /**
+     * Shows only the search header, with the alphabet keyboard underneath, or the results.
+     *
+     * @param editing true while the user types the search
+     */
+    public void setSearchEditing(final boolean editing) {
+        findViewById(R.id.gif_results).setVisibility(editing ? View.GONE : View.VISIBLE);
+        findViewById(R.id.emoji_action_bar).setVisibility(editing ? View.GONE : View.VISIBLE);
+        mSearchEditing = editing;
+        updateHeader();
+        applyHeight(editing ? ViewGroup.LayoutParams.WRAP_CONTENT : mPanelHeight);
+    }
+
+    // The topics give their room to the search while there is one.
+    private void updateHeader() {
+        final boolean searching = mSearchEditing || mSearch.length() > 0;
+        mBack.setVisibility(searching ? View.VISIBLE : View.GONE);
+        findViewById(R.id.gif_topics_scroll).setVisibility(searching ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Searches for the typed text. Requests are only made here, not on every letter.
+     */
+    public void submitSearch() {
+        load(mSearch.getText().toString());
+    }
+
+    /**
+     * gti.dev: called by LatinIME while the normal keyboard types into the search field.
+     */
     public void appendSearchText(final String text) {
         mSearch.append(text);
     }
@@ -253,12 +351,9 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
         if (e != null && e.length() > 0) e.delete(e.length() - 1, e.length());
     }
 
-    public String getSearchText() {
-        return mSearch.getText().toString();
-    }
-
     public void setKeyboardActionListener(final KeyboardActionListener listener) {
         mKeyboardActionListener = listener;
+        mDeleteKeyOnTouchListener.setKeyboardActionListener(listener);
     }
 
     public void setGifCommitListener(final GifCommitListener listener) {
@@ -268,8 +363,11 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
     @Override
     public void onClick(final View v) {
         if (v.getId() == R.id.gif_back_key) {
-            mKeyboardActionListener.onCodeInput(Constants.CODE_ALPHA_FROM_EMOJI,
-                    Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+            mSearch.setText("");
+            if (mSearchEditing && mSearchCloseListener != null) mSearchCloseListener.run();
+            updateHeader();
+            // Bring the topics back unless their results are still there.
+            if (!mCurrentQuery.equals(getDefaultTopic())) load(getDefaultTopic());
         }
     }
 
@@ -290,6 +388,10 @@ public final class GifPaletteView extends LinearLayout implements View.OnClickLi
 
         @Override public void onBindViewHolder(final Vh holder, final int position) {
             final GifJifClient.Gif gif = mGifs.get(position);
+            final ViewGroup.LayoutParams lp = holder.itemView.getLayoutParams();
+            lp.height = Math.round(mGrid.getWidth() / (float) COLUMNS
+                    * Math.max(MIN_ASPECT, Math.min(MAX_ASPECT, gif.aspect)));
+            holder.itemView.setLayoutParams(lp);
             holder.itemView.setOnClickListener(v -> {
                 if (mGifCommitListener != null) {
                     mGifCommitListener.onGifSelected(gif.fullUrl, gif.title);

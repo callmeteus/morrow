@@ -384,7 +384,10 @@ public final class KeyboardSwitcher implements KeyboardState.SwitchActions {
         mToolsPaletteView.setVisibility(View.GONE);
         final Keyboard keyboard = mKeyboardLayoutSet.getKeyboard(KeyboardId.ELEMENT_ALPHABET);
         mGifPaletteView.setActionBarIcons(keyboard.mIconsSet);
+        // As tall as the emoji panel and the keyboard, so that switching does not move the app.
+        mGifPaletteView.setPanelHeight(mEmojiPalettesView.getPanelHeight());
         mGifPaletteView.setVisibility(View.VISIBLE);
+        mGifPaletteView.onShown();
     }
 
     public boolean isShowingGifPalette() {
@@ -530,6 +533,8 @@ public final class KeyboardSwitcher implements KeyboardState.SwitchActions {
         // @see LatinIME#onComputeInset(android.inputmethodservice.InputMethodService.Insets)
         mKeyboardView.setVisibility(View.GONE);
         mToolsPaletteView.setVisibility(View.GONE);
+        mClipboardPaletteView.setVisibility(View.GONE);
+        mTranslationPaletteView.setVisibility(View.GONE);
         mGifPaletteView.setVisibility(View.GONE);
         mEmojiPalettesView.startEmojiPalettes(
                 mKeyboardTextsSet.getText(KeyboardTextsSet.SWITCH_TO_ALPHA_KEY_LABEL),
@@ -751,6 +756,7 @@ public final class KeyboardSwitcher implements KeyboardState.SwitchActions {
         mGifPaletteView.setKeyboardActionListener(mLatinIME);
         mGifPaletteView.setGifCommitListener(mLatinIME::commitGif);
         mGifPaletteView.setSearchRequestListener(mLatinIME::startGifSearch);
+        mGifPaletteView.setSearchCloseListener(mLatinIME::finishGifSearch);
         mTranslationPaletteView.setTranslationRequestListener(mLatinIME::startTranslationInput);
 
         final View dragHandle = mCurrentInputView.findViewById(R.id.floating_drag_handle);

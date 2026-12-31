@@ -26,12 +26,25 @@ import java.net.URL;
 
 public final class GifInserter {
     private static final String TAG = "GifInserter";
+    private static final long MAX_FILE_AGE_MS = 24L * 60 * 60 * 1000;
 
     private GifInserter() {}
 
     /** Result callback: true if rich GIF was inserted, false if caller should fall back to URL. */
     public interface Callback {
         void onResult(boolean inserted);
+    }
+
+    // Every GIF sent leaves a file behind; the receiving app has copied it long before a day.
+    private static void deleteOldFiles(final File dir) {
+        final File[] files = dir.listFiles();
+        if (files == null) return;
+        final long limit = System.currentTimeMillis() - MAX_FILE_AGE_MS;
+        for (final File file : files) {
+            if (file.lastModified() < limit && !file.delete()) {
+                Log.w(TAG, "could not delete " + file);
+            }
+        }
     }
 
     public static void insert(final Context context, final InputConnection ic,
@@ -42,6 +55,7 @@ public final class GifInserter {
             try {
                 final File dir = new File(context.getCacheDir(), "gifs");
                 if (!dir.exists()) dir.mkdirs();
+                deleteOldFiles(dir);
                 gifFile = new File(dir, "gif_" + System.currentTimeMillis() + ".gif");
                 final HttpURLConnection conn = (HttpURLConnection) new URL(gifUrl).openConnection();
                 conn.setConnectTimeout(8000);
@@ -62,12 +76,11 @@ public final class GifInserter {
 
                 final Uri contentUri = FileProvider.getUriForFile(context,
                         context.getPackageName() + ".giffileprovider", gifFile);
-                final ClipDescription desc = new ClipDescription("GIF",
-                        new String[]{ClipDescription.MIMETYPE_TEXT_PLAIN});
                 // Android's commitContent uses InputContentInfo with image/gif MIME;
                 // InputContentInfoCompat derives supported formats from ClipDescription.
                 final InputContentInfoCompat info = new InputContentInfoCompat(
-                        contentUri, new ClipDescription("GIF", new String[]{"image/gif"}),
+                        contentUri, new ClipDescription("GIF", new String[]{
+                                gifUrl.contains(".webp") ? "image/webp" : "image/gif"}),
                         null /* linkUri */);
 
                 android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());

@@ -24,8 +24,7 @@ import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Color;
-import android.os.Handler;
-import android.os.Looper;
+import android.graphics.ColorMatrixColorFilter;
 import android.preference.PreferenceManager;
 import androidx.viewpager2.widget.ViewPager2;
 import android.util.AttributeSet;
@@ -78,6 +77,7 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
     // gti.dev: highlight the active emoji category tab with the keyboard accent.
     private final int mEmojiTabAccentColor;
     private final java.util.ArrayList<ImageView> mCategoryTabViews = new java.util.ArrayList<>();
+    private static final float INACTIVE_TAB_OPACITY_BOOST = 1.8f;
     private EmojiPalettesAdapter mEmojiPalettesAdapter;
     private final EmojiLayoutParams mEmojiLayoutParams;
     private final DeleteKeyOnTouchListener mDeleteKeyOnTouchListener;
@@ -89,7 +89,6 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
     private View mSpacebarIcon;
     private TabHost mTabHost;
     private ViewPager2 mEmojiPager;
-    private int mCurrentPagerPosition = 0;
     private EmojiCategoryPageIndicatorView mEmojiCategoryPageIndicatorView;
 
     private KeyboardActionListener mKeyboardActionListener = KeyboardActionListener.EMPTY_LISTENER;
@@ -190,7 +189,6 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
                 setCurrentCategoryId(newPos.first /* categoryId */, false /* force */);
                 mEmojiCategory.setCurrentCategoryPageId(newPos.second /* categoryPageId */);
                 updateEmojiCategoryPageIdView();
-                mCurrentPagerPosition = position;
             }
 
             @Override
@@ -263,9 +261,12 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
         // gti.dev: the smiley button returns to the emoji palette.
         final View emojiButton = findViewById(R.id.emoji_keyboard_emoji);
         if (emojiButton != null) {
-            emojiButton.setOnClickListener(v -> mKeyboardActionListener.onCodeInput(
-                    Constants.CODE_EMOJI, Constants.NOT_A_COORDINATE,
-                    Constants.NOT_A_COORDINATE, false));
+            emojiButton.setOnClickListener(v -> {
+                if (mEmojiCategory.isInEmoticonsTab() && shown.size() > 1) {
+                    // The first category is the recent emoji, the second one the smileys.
+                    setCurrentCategoryId(shown.get(1).mCategoryId, false /* force */);
+                }
+            });
         }
         if (shown.size() > 3) {
             // gti.dev: GIF tab opens the GIF search panel (Gboard-style).
@@ -275,6 +276,19 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
             kaomojiTab.setOnClickListener(v -> setCurrentCategoryId(shown.get(shown.size() - 1)
                     .mCategoryId, false));
         }
+    }
+
+    /**
+     * Returns the height of the whole panel, for the other panels to match.
+     *
+     * @return tabs, emoji pages, page indicator and action bar together, in pixels
+     */
+    public int getPanelHeight() {
+        final Resources res = getResources();
+        return res.getDimensionPixelSize(R.dimen.config_suggestions_strip_height)
+                + mEmojiLayoutParams.mEmojiKeyboardHeight
+                + mEmojiCategoryPageIndicatorView.getLayoutParams().height
+                + findViewById(R.id.emoji_action_bar).getLayoutParams().height;
     }
 
     /** gti.dev: jump to the ASCII emoticons (kaomoji) category. */
@@ -383,7 +397,6 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
     private static void setupAlphabetKey(final TextView alphabetKey, final String label,
                                          final KeyDrawParams params) {
         alphabetKey.setText(label);
-        alphabetKey.setTextColor(params.mFunctionalTextColor);
         // gti.dev: fixed text size keeps ABC the same size as a normal key.
         alphabetKey.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         alphabetKey.setTypeface(params.mTypeface);
@@ -401,11 +414,15 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
             // TODO: Remove this workaround to place the spacebar icon.
             mSpacebarIcon.setBackgroundResource(spacebarResId);
         }
+        // Read the page before attaching the adapter, which resets the pager to the first one.
+        final int categoryId = mEmojiCategory.getCurrentCategoryId();
+        final int position = mEmojiCategory.getPageIdFromCategoryId(categoryId);
         final KeyDrawParams params = new KeyDrawParams();
         params.updateParams(mEmojiLayoutParams.getActionBarHeight(), keyVisualAttr);
         setupAlphabetKey(mAlphabetKeyLeft, switchToAlphaLabel, params);
         mEmojiPager.setAdapter(mEmojiPalettesAdapter);
-        mEmojiPager.setCurrentItem(mCurrentPagerPosition);
+        mEmojiPager.setCurrentItem(position, false /* smoothScroll */);
+        setCurrentCategoryId(categoryId, true /* force */);
     }
 
     public void stopEmojiPalettes() {
@@ -454,82 +471,31 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
         // gti.dev: pass the resolved tab index directly. TabHost.getCurrentTab()
         // can lag behind setCurrentTab(), which highlighted the wrong tab.
         updateTabHighlight(newTabId);
-        // gti.dev: highlight the kaomoji tab when the emoticons category is active.
+        // gti.dev: highlight the bottom tab that matches the category.
         final java.util.ArrayList<EmojiCategory.CategoryProperties> shown =
                 mEmojiCategory.getShownCategories();
         final boolean emoticons = !shown.isEmpty()
                 && shown.get(shown.size() - 1).mCategoryId == categoryId;
         ActionBarHighlight.setActive(findViewById(R.id.emoji_action_bar),
-                emoticons ? R.id.emoji_keyboard_kaomoji : -1);
+                emoticons ? R.id.emoji_keyboard_kaomoji : R.id.emoji_keyboard_emoji);
     }
 
-    /** gti.dev: white category drawings, colored emoji in the grid. */
+    /**
+     * gti.dev: category drawings in the key text color, colored emoji in the grid.
+     */
     private void updateTabHighlight(final int activeTabIndex) {
+        final int color = ActionBarHighlight.getTextColor(getContext());
         for (int i = 0; i < mCategoryTabViews.size(); i++) {
             final ImageView tab = mCategoryTabViews.get(i);
             tab.setImageTintList(null);
-            tab.setColorFilter(i == activeTabIndex ? 0xFFE8EAED : 0x99E8EAED,
-                    android.graphics.PorterDuff.Mode.SRC_IN);
-        }
-    }
-
-    private static class DeleteKeyOnTouchListener implements OnTouchListener {
-        private static final int INITIAL_DELAY = 400;
-        private static final int REPEAT_DELAY = 100;
-
-        private KeyboardActionListener mKeyboardActionListener =
-                KeyboardActionListener.EMPTY_LISTENER;
-
-        private final Handler mRepeatHandler = new Handler(Looper.getMainLooper());
-        private final Runnable mRepeatRunnable = new Runnable() {
-            @Override
-            public void run() {
-                mRepeatHandler.postDelayed(this, REPEAT_DELAY);
-                onClick();
-            }
-        };
-
-        public void setKeyboardActionListener(final KeyboardActionListener listener) {
-            mKeyboardActionListener = listener;
-        }
-
-        @Override
-        public boolean onTouch(final View v, final MotionEvent event) {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    mRepeatHandler.removeCallbacks(mRepeatRunnable);
-                    mRepeatHandler.postDelayed(mRepeatRunnable, INITIAL_DELAY);
-                    v.setPressed(true /* pressed */);
-                    onClick();
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    final float x = event.getX();
-                    final float y = event.getY();
-                    if (x < 0.0f || v.getWidth() < x || y < 0.0f || v.getHeight() < y) {
-                        // Stop generating key events once the finger moves away from the view area.
-                        mRepeatHandler.removeCallbacks(mRepeatRunnable);
-                        onTouchCanceled(v);
-                    }
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                case MotionEvent.ACTION_UP:
-                    mRepeatHandler.removeCallbacks(mRepeatRunnable);
-                    v.setPressed(false /* pressed */);
-                    return true;
-            }
-            return false;
-        }
-
-        private void onTouchCanceled(final View v) {
-            v.setPressed(false /* pressed */);
-        }
-
-        private void onClick() {
-            mKeyboardActionListener.onPressKey(Constants.CODE_DELETE,
-                    0 /* repeatCount */, true /* isSinglePointer */);
-            mKeyboardActionListener.onCodeInput(Constants.CODE_DELETE,
-                    NOT_A_COORDINATE, NOT_A_COORDINATE, false /* isKeyRepeat */);
-            mKeyboardActionListener.onReleaseKey(Constants.CODE_DELETE, false /* withSliding */);
+            // The drawings of inactive tabs are mostly transparent; raise their opacity so that
+            // they can be read on every theme.
+            tab.setColorFilter(new ColorMatrixColorFilter(new float[] {
+                    0, 0, 0, 0, Color.red(color),
+                    0, 0, 0, 0, Color.green(color),
+                    0, 0, 0, 0, Color.blue(color),
+                    0, 0, 0, i == activeTabIndex ? 1f : INACTIVE_TAB_OPACITY_BOOST, 0,
+            }));
         }
     }
 }

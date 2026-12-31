@@ -26,7 +26,6 @@
     <string name="tools_item_resize">Redimensionar</string>
     <string name="tools_item_floating">Flotante</string>
     <string name="tools_item_keep">Keep</string>
-    <string name="emoji_sticker_desc">Pegatinas</string>
     <string name="translation_error">No se pudo traducir. Comprueba la conexión.</string>
 
     <!-- GIF picker -->
@@ -42,4 +41,17 @@
     <string name="voice_listening">Escuchando</string>
     <string name="voice_transcribing">Transcribiendo</string>
     <string name="voice_mic_error">No se pudo abrir el micrófono</string>
+    <!-- Topics offered when the GIF panel opens; also sent as the search text. -->
+    <string-array name="gif_topics">
+        <item>Buenos días</item>
+        <item>Feliz</item>
+        <item>Risa</item>
+        <item>Amor</item>
+        <item>Triste</item>
+        <item>Gracias</item>
+        <item>Felicidades</item>
+        <item>Enojo</item>
+        <item>Sorpresa</item>
+        <item>Buenas noches</item>
+    </string-array>
 </resources>

@@ -923,8 +923,8 @@ public class Key implements Comparable<Key> {
 
     public final int getDrawWidth() {
         final OptionalAttributes attrs = mOptionalAttributes;
-        return (attrs == null) ? mWidth
-                : mWidth - attrs.mVisualInsetsLeft - attrs.mVisualInsetsRight;
+        return (attrs == null) ? getWidth()
+                : getWidth() - attrs.mVisualInsetsLeft - attrs.mVisualInsetsRight;
     }
 
     /**
@@ -1030,7 +1030,10 @@ public class Key implements Comparable<Key> {
             @Nonnull final Drawable functionalKeyBackground,
             @Nonnull final Drawable spacebarBackground) {
         final Drawable background;
-        if (mBackgroundType == BACKGROUND_TYPE_FUNCTIONAL) {
+        // Shift is the sticky key: like delete, it is a function and not a letter.
+        if (mBackgroundType == BACKGROUND_TYPE_FUNCTIONAL
+                || mBackgroundType == BACKGROUND_TYPE_STICKY_OFF
+                || mBackgroundType == BACKGROUND_TYPE_STICKY_ON) {
             background = functionalKeyBackground;
         } else if (mBackgroundType == BACKGROUND_TYPE_SPACEBAR) {
             background = spacebarBackground;

@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="110dp"
     android:layout_margin="3dp"
-    android:background="#FF303134">
+    android:background="#33808080">
 
     <ImageView
         android:id="@+id/gif_item_image"

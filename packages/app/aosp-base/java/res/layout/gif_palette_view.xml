@@ -7,56 +7,77 @@
     android:layout_height="wrap_content"
     android:layout_gravity="bottom"
     android:orientation="vertical"
-    android:background="#FF202124"
-    android:visibility="gone">
+    android:visibility="gone"
+    style="?attr/emojiPalettesViewStyle">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:orientation="horizontal"
-        android:padding="8dp"
+        android:paddingStart="8dp"
         android:gravity="center_vertical">
+
+        <ImageButton
+            android:id="@+id/gif_back_key"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/ic_clipboard_back"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:visibility="gone"
+            android:contentDescription="@string/spoken_description_back" />
 
         <EditText
             android:id="@+id/gif_search"
             android:layout_width="0dip"
-            android:layout_height="44dp"
-            android:layout_weight="1"
+            android:layout_height="38dp"
+            android:layout_weight="2"
             android:background="@drawable/tools_pill_bg"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:hint="@string/gif_search_hint"
-            android:textColor="#FFE8EAED"
-            android:textColorHint="#FF9AA0A6"
             android:textSize="15sp"
             android:singleLine="true"
             android:imeOptions="actionSearch" />
 
-        <ImageButton
-            android:id="@+id/gif_back_key"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:src="@drawable/ic_clipboard_back"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/spoken_description_back" />
+        <HorizontalScrollView
+            android:id="@+id/gif_topics_scroll"
+            android:layout_width="0dip"
+            android:layout_height="match_parent"
+            android:layout_weight="3"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/gif_topics"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
     </LinearLayout>
 
-    <!-- gti.dev: fixed height keeps the panel keyboard-sized instead of fullscreen. -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/gif_grid"
+    <!-- gti.dev: takes the height left by KeyboardSwitcher, so the panel is as tall as the
+         keyboard and does not jump when switching tabs. -->
+    <FrameLayout
+        android:id="@+id/gif_results"
         android:layout_width="match_parent"
-        android:layout_height="230dp"
-        android:padding="8dp"
-        android:clipToPadding="false" />
+        android:layout_height="0dip"
+        android:layout_weight="1">
 
-    <TextView
-        android:id="@+id/gif_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="6dp"
-        android:textColor="#FF9AA0A6"
-        android:textSize="13sp" />
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/gif_grid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp"
+            android:clipToPadding="false" />
+
+        <TextView
+            android:id="@+id/gif_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:padding="6dp"
+            android:textSize="14sp" />
+    </FrameLayout>
 
     <!-- gti.dev: keep the shared action bar visible so users can switch panels. -->
     <include layout="@layout/emoji_action_bar" />

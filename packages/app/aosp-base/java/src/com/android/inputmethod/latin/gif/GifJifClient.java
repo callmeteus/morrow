@@ -27,7 +27,13 @@ public final class GifJifClient {
         public final String fullUrl;
         public final String title;
 
-        Gif(final String preview, final String full, final String title) {
+        /**
+         * Height divided by width, or 1 when the provider does not say.
+         */
+        public final float aspect;
+
+        Gif(final String preview, final String full, final String title, final float aspect) {
+            this.aspect = aspect;
             previewUrl = preview;
             fullUrl = full;
             this.title = title;
@@ -128,9 +134,13 @@ public final class GifJifClient {
                 final JSONObject media = item.optJSONObject("media");
                 if (media == null) continue;
                 String preview = firstNonEmpty(media, "tinygif", "tinywebp", "webp", "poster");
-                String full = firstNonEmpty(media, "gif", "mp4", "webp");
+                // Chat apps only accept images from a keyboard, so videos are left out.
+                String full = firstNonEmpty(media, "gif", "webp");
                 if (preview.isEmpty() || full.isEmpty()) continue;
-                result.add(new Gif(preview, full, item.optString("title", "")));
+                final int width = item.optInt("width");
+                final int height = item.optInt("height");
+                result.add(new Gif(preview, full, item.optString("title", ""),
+                        width > 0 && height > 0 ? (float) height / width : 1f));
             }
             final String nextCursor = root.optString("cursor", null);
             final boolean hasMore = root.optBoolean("hasMore", false);
@@ -155,7 +165,7 @@ public final class GifJifClient {
                 final String preview = item.optString("preview_url", "");
                 final String full = item.optString("url", "");
                 if (preview.isEmpty() || full.isEmpty()) continue;
-                result.add(new Gif(preview, full, item.optString("title", "")));
+                result.add(new Gif(preview, full, item.optString("title", ""), 1f));
             }
             // GifSnap uses numeric pages; encode the next page as the cursor.
             final boolean hasMore = items.length() >= 16;
@@ -182,7 +192,7 @@ public final class GifJifClient {
                 if (full.isEmpty()) continue;
                 String preview = item.optString("preview", "");
                 if (preview.isEmpty()) preview = full;
-                result.add(new Gif(preview, full, ""));
+                result.add(new Gif(preview, full, "", 1f));
             }
             final String nextOffset = root.optString("next_offset", "");
             final boolean hasMore = !nextOffset.isEmpty() && !"null".equals(nextOffset)

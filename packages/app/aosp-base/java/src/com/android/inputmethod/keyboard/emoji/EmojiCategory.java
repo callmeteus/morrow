@@ -50,7 +50,7 @@ final class EmojiCategory {
     private static final int ID_NATURE = 3;
     private static final int ID_PLACES = 4;
     private static final int ID_SYMBOLS = 5;
-    private static final int ID_EMOTICONS = 6;
+    static final int ID_EMOTICONS = 6;
     private static final int ID_FLAGS = 7;
     private static final int ID_EIGHT_SMILEY_PEOPLE = 8;
     private static final int ID_EIGHT_ANIMALS_NATURE = 9;
@@ -61,6 +61,12 @@ final class EmojiCategory {
     private static final int ID_EIGHT_SYMBOLS = 14;
     private static final int ID_EIGHT_FLAGS = 15;
     private static final int ID_EIGHT_SMILEY_PEOPLE_BORING = 16;
+
+    /**
+     * Number of emoticons side by side; wider than emoji because they are whole strings.
+     */
+    static final int EMOTICON_COLUMNS = 3;
+    private static final int EMOTICON_ROWS = 3;
 
     public final class CategoryProperties {
         public final int mCategoryId;
@@ -297,6 +303,10 @@ final class EmojiCategory {
         return mCurrentCategoryId == EmojiCategory.ID_RECENTS;
     }
 
+    public boolean isInEmoticonsTab() {
+        return mCurrentCategoryId == EmojiCategory.ID_EMOTICONS;
+    }
+
     public int getTabIdFromCategoryId(final int categoryId) {
         for (int i = 0; i < mShownCategories.size(); ++i) {
             if (mShownCategories.get(i).mCategoryId == categoryId) {
@@ -328,8 +338,29 @@ final class EmojiCategory {
     }
 
     private int getCategoryPageCount(final int categoryId) {
-        final Keyboard keyboard = mLayoutSet.getKeyboard(sCategoryElementId[categoryId]);
-        return (keyboard.getSortedKeys().size() - 1) / mMaxPageKeyCount + 1;
+        return (getDrawableKeys(categoryId).size() - 1) / getMaxPageKeyCount(categoryId) + 1;
+    }
+
+    private int getMaxPageKeyCount(final int categoryId) {
+        return categoryId == ID_EMOTICONS ? EMOTICON_COLUMNS * EMOTICON_ROWS : mMaxPageKeyCount;
+    }
+
+    // Leaves out the emoji this phone's font cannot draw. They would show up as two or three
+    // overlapping symbols.
+    private List<Key> getDrawableKeys(final int categoryId) {
+        final List<Key> keys =
+                mLayoutSet.getKeyboard(sCategoryElementId[categoryId]).getSortedKeys();
+        if (categoryId == ID_EMOTICONS || categoryId == ID_RECENTS) {
+            return keys;
+        }
+        final Paint paint = new Paint();
+        final ArrayList<Key> drawable = new ArrayList<>(keys.size());
+        for (final Key key : keys) {
+            if (key.getLabel() == null || paint.hasGlyph(key.getLabel())) {
+                drawable.add(key);
+            }
+        }
+        return drawable;
     }
 
     // Returns a pair of the category id and the category page id from the view pager's page
@@ -377,13 +408,13 @@ final class EmojiCategory {
                 return kbd;
             }
 
-            final Keyboard keyboard = mLayoutSet.getKeyboard(sCategoryElementId[categoryId]);
+            final int maxPageKeyCount = getMaxPageKeyCount(categoryId);
             final Key[][] sortedKeys = sortKeysIntoPages(
-                    keyboard.getSortedKeys(), mMaxPageKeyCount);
+                    getDrawableKeys(categoryId), maxPageKeyCount);
             for (int pageId = 0; pageId < sortedKeys.length; ++pageId) {
                 final DynamicGridKeyboard tempKeyboard = new DynamicGridKeyboard(mPrefs,
                         mLayoutSet.getKeyboard(KeyboardId.ELEMENT_EMOJI_RECENTS),
-                        mMaxPageKeyCount, categoryId);
+                        maxPageKeyCount, categoryId);
                 for (final Key emojiKey : sortedKeys[pageId]) {
                     if (emojiKey == null) {
                         break;

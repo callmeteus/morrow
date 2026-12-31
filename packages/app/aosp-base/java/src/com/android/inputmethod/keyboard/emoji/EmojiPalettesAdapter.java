@@ -55,6 +55,10 @@ final class EmojiPalettesAdapter extends RecyclerView.Adapter<EmojiPalettesAdapt
     }
 
     public void addRecentKey(final Key key) {
+        if (mEmojiCategory.isInEmoticonsTab()) {
+            // An emoticon does not fit in the narrow cells of the recent emoji.
+            return;
+        }
         if (mEmojiCategory.isInRecentTab()) {
             mRecentsKeyboard.addPendingKey(key);
             return;

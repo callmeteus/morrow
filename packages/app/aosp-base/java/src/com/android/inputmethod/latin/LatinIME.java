@@ -314,9 +314,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 break;
             case MSG_UPDATE_TAIL_BATCH_INPUT_COMPLETED:
                 final SuggestedWords suggestedWords = (SuggestedWords) msg.obj;
-                latinIme.mInputLogic.onUpdateTailBatchInputCompleted(
-                        latinIme.mSettings.getCurrent(),
-                        suggestedWords, latinIme.mKeyboardSwitcher);
+                if (!latinIme.typeSwipedWordIntoPanel(suggestedWords)) {
+                    latinIme.mInputLogic.onUpdateTailBatchInputCompleted(
+                            latinIme.mSettings.getCurrent(),
+                            suggestedWords, latinIme.mKeyboardSwitcher);
+                }
                 latinIme.onTailBatchInputResultShown(suggestedWords);
                 break;
             case MSG_RESET_CACHES:
@@ -1195,6 +1197,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onFinishInputViewInternal(final boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        // Otherwise the next text typed anywhere would still go to the hidden panel.
+        if (mGifSearchActive) finishGifSearch();
+        if (mTranslationInputActive) finishTranslationInput();
         mClipboardSuggestionMonitor.stop();
         cleanupInternalStateForFinishInput();
     }
@@ -1783,9 +1788,26 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         mKeyboardSwitcher.showGifSearchKeyboard();
     }
 
-    private void finishGifSearch() {
+    /**
+     * gti.dev: leave the GIF search field and show the GIF panel again.
+     */
+    public void finishGifSearch() {
         mGifSearchActive = false;
         mKeyboardSwitcher.hideGifSearchKeyboard();
+    }
+
+    // A swipe made while a panel's own text field is open belongs to that field, not to the app.
+    private boolean typeSwipedWordIntoPanel(final SuggestedWords suggestedWords) {
+        if (!mGifSearchActive && !mTranslationInputActive) return false;
+        if (!suggestedWords.isEmpty()) {
+            final String word = suggestedWords.getWord(0) + " ";
+            if (mGifSearchActive) {
+                mKeyboardSwitcher.getGifPaletteView().appendSearchText(word);
+            } else {
+                mKeyboardSwitcher.getTranslationPaletteView().appendInputText(word);
+            }
+        }
+        return true;
     }
 
     // Implementation of {@link KeyboardActionListener}.
@@ -1852,6 +1874,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 } else if (codePoint == Constants.CODE_ENTER
                         || codePoint == Constants.CODE_ACTION_NEXT) {
                     finishGifSearch();
+                    palette.submitSearch();
                 } else if (codePoint > 0 && Character.isValidCodePoint(codePoint)
                         && Constants.isLetterCode(codePoint) && codePoint != Constants.CODE_SPACE) {
                     palette.appendSearchText(new String(Character.toChars(codePoint)));
