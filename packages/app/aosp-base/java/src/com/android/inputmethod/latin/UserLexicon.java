@@ -53,7 +53,7 @@ public final class UserLexicon {
     }
 
     /** Remember that the user replaced "wrong" with "right". */
-    public void noteCorrection(String wrong, String right) {
+    public synchronized void noteCorrection(String wrong, String right) {
         if (wrong == null || right == null) return;
         final String w = fold(wrong);
         final String r = fold(right);
@@ -73,12 +73,44 @@ public final class UserLexicon {
 
     /** Remember a committed word so frequent words gain weight over time. */
     public void noteWord(String word) {
+        addUses(word, 1);
+    }
+
+    /**
+     * Learns a word at once, without waiting for repetitions. For clear signals: the user undid a
+     * correction or picked the exact letters that were typed.
+     *
+     * @param word Word the user insisted on
+     */
+    public void noteChosenWord(String word) {
+        addUses(word, FREQUENT_THRESHOLD);
+    }
+
+    /**
+     * Takes back one use of a word the keyboard committed by mistake.
+     *
+     * @param word Word the user undid
+     */
+    public synchronized void forgetUse(String word) {
+        if (word == null) return;
+        final String w = fold(word);
+        final Integer count = mCounts.get(w);
+        if (count == null) return;
+        if (count <= 1) mCounts.remove(w); else mCounts.put(w, count - 1);
+        mPrefs.edit().putString(KEY_COUNTS, serialiseCounts()).apply();
+    }
+
+    private synchronized void addUses(final String word, final int uses) {
         if (word == null) return;
         final String w = fold(word);
         if (w.isEmpty() || w.length() < 2) return;
         final int old = mCounts.containsKey(w) ? mCounts.get(w) : 0;
-        final int count = old + 1;
+        final int count = old + uses;
         mCounts.put(w, count);
+        // gti.dev: a word the user accepted again must stop being suppressed.
+        if (mCorrections.remove(w) != null) {
+            mPrefs.edit().putString(KEY_CORRECTIONS, serialiseCorrections()).apply();
+        }
         mPrefs.edit().putString(KEY_COUNTS, serialiseCounts()).apply();
         // gti.dev: reload the swipe lexicon when a word first becomes frequent.
         if (old < FREQUENT_THRESHOLD && count >= FREQUENT_THRESHOLD
@@ -88,17 +120,17 @@ public final class UserLexicon {
     }
 
     /** True when the user previously rejected this word. */
-    public boolean isSuppressed(String word) {
+    public synchronized boolean isSuppressed(String word) {
         return word != null && mCorrections.containsKey(fold(word));
     }
 
     /** The word the user prefers instead, or null. */
-    public String replacementFor(String word) {
+    public synchronized String replacementFor(String word) {
         return word == null ? null : mCorrections.get(fold(word));
     }
 
     /** gti.dev: words the user repeated often enough to join the personal dictionary. */
-    public Map<String, Integer> frequentWords(final int minCount) {
+    public synchronized Map<String, Integer> frequentWords(final int minCount) {
         final Map<String, Integer> out = new HashMap<>();
         for (final Map.Entry<String, Integer> e : mCounts.entrySet()) {
             if (e.getValue() != null && e.getValue() >= minCount) out.put(e.getKey(), e.getValue());
@@ -107,7 +139,7 @@ public final class UserLexicon {
     }
 
     /** Extra ranking weight for frequently written words (0..MAX_BOOST). */
-    public int boost(String word) {
+    public synchronized int boost(String word) {
         if (word == null) return 0;
         final Integer c = mCounts.get(fold(word));
         if (c == null) return 0;

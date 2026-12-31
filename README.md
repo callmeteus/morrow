@@ -269,6 +269,11 @@ Third-party components are vendored under their own licenses:
 TinyASR (Apache 2.0), Silero VAD model (MIT), OpenSwipe engine (MIT), and AOSP LatinIME
 (Apache 2.0). See each vendored directory for its license file.
 
+The Portuguese swipe word and word pair lists were counted from the transcripts of
+Common Voice (CC0), and of FLEURS, Multilingual LibriSpeech and BRSpeech (CC BY 4.0).
+They hold counts only, no sentences. `packages/ai-model/gesture-training/build_swipe_words.py`
+builds them again.
+
 ## Coleta de dataset (apenas builds de debug)
 
 O coletor em `packages/backend/` recebe, de builds **debug**, os dados brutos usados para

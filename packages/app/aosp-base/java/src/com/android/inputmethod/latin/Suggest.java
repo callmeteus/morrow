@@ -337,7 +337,9 @@ public final class Suggest {
         // Note that because this method is never used to get predictions, there is no need to
         // modify inputType such in getSuggestedWordsForNonBatchInput.
         // gti.dev: apply the user lexicon before choosing the gesture result.
-        applyUserLexicon(suggestionsContainer, "");
+        // gti.dev: the swipe decoder already weighs the user's words against the finger path.
+        // Boosting or removing words here would override that path.
+        if (!SwipeDecoder.isReady()) applyUserLexicon(suggestionsContainer, "");
         final SuggestedWordInfo pseudoTypedWordInfo = suggestionsContainer.isEmpty() ? null
                 : suggestionsContainer.get(0);
 

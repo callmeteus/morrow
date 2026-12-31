@@ -264,6 +264,15 @@ public final class BinaryDictionary extends Dictionary {
                 new FormatSpec.FormatOptions(outFormatVersion[0], hasHistoricalInfo));
     }
 
+    /**
+     * gti.dev: the word the swipe decoder uses as context.
+     */
+    private static String previousWordOf(final NgramContext ngramContext) {
+        if (ngramContext.isBeginningOfSentenceContext()) return SwipeRescorer.SENTENCE_START;
+        final CharSequence word = ngramContext.getNthPrevWord(1);
+        return word == null ? null : word.toString();
+    }
+
     @Override
     public ArrayList<SuggestedWordInfo> getSuggestions(final ComposedData composedData,
             final NgramContext ngramContext, final long proximityInfoHandle,
@@ -290,7 +299,7 @@ public final class BinaryDictionary extends Dictionary {
                 for (int i = 0; i < n; ++i) timesLong[i] = timesInt[i];
                 String[] decoded = SwipeDecoder.decodeGesture(
                         inputPointers.getXCoordinates(), inputPointers.getYCoordinates(),
-                        timesLong, n);
+                        timesLong, n, previousWordOf(ngramContext));
                 // gti.dev: record the raw trace and the model's candidates for training.
                 final UsageLog usageLog = UsageLog.get();
                 if (usageLog != null) {

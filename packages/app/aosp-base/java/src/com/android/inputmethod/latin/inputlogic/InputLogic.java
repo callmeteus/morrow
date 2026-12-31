@@ -296,8 +296,15 @@ public final class InputLogic {
         }
         // gti.dev: remember the user's choice so the rejected word is never offered again.
         final UserLexicon userLexicon = UserLexicon.get();
+        // A swipe is a guess, not something the user wrote: picking "mais" after a swipe that gave
+        // "mas" says nothing against "mas", so only tapped words are rejected.
         if (userLexicon != null) {
-            userLexicon.noteCorrection(mWordComposer.getTypedWord(), suggestion);
+            if (!mWordComposer.isBatchMode()) {
+                userLexicon.noteCorrection(mWordComposer.getTypedWord(), suggestion);
+            }
+            if (suggestion.equals(mWordComposer.getTypedWord()) && !mWordComposer.isBatchMode()) {
+                userLexicon.noteChosenWord(suggestion);
+            }
         }
         // If this is a punctuation picked from the suggestion strip, pass it to onCodeInput
         if (suggestion.length() == 1 && suggestedWords.isPunctuationSuggestions()) {
@@ -1725,6 +1732,14 @@ public final class InputLogic {
         if (!TextUtils.isEmpty(committedWord)) {
             unlearnWord(committedWordString, inputTransaction.mSettingsValues,
                     Constants.EVENT_REVERT);
+        }
+        // gti.dev: undoing a correction is the clearest sign of a custom word, so learn it now.
+        final UserLexicon userLexicon = UserLexicon.get();
+        if (userLexicon != null) {
+            userLexicon.forgetUse(committedWordString);
+            if (!committedWordString.equals(originallyTypedWordString)) {
+                userLexicon.noteChosenWord(originallyTypedWordString);
+            }
         }
         final String stringToCommit = originallyTypedWord +
                 (usePhantomSpace ? "" : separatorString);

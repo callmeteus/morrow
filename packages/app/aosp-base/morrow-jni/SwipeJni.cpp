@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <mutex>
 #include <cstdio>
 #include <cstring>
 
@@ -14,6 +15,9 @@
 
 namespace {
 std::unique_ptr<swipekb::SwipeEngine> g_engine;
+// Guards g_engine and g_modelPath: words are reloaded on a background thread while the user swipes.
+std::mutex g_mutex;
+std::string g_modelPath;
 
 // Standard QWERTY layout (letter area, normalised 0..1). Same positions as the
 // AOSP LatinIME qwerty keyboard; accented pt keys fold to their base letter.
@@ -55,13 +59,15 @@ extern "C" {
 JNIEXPORT jboolean JNICALL
 Java_com_android_inputmethod_latin_SwipeDecoder_nativeCreate(JNIEnv *env, jclass,
         jstring modelPath, jstring layoutPath) {
+    std::lock_guard<std::mutex> lock(g_mutex);
     g_engine.reset(new swipekb::SwipeEngine());
     const char *lp = layoutPath ? env->GetStringUTFChars(layoutPath, nullptr) : nullptr;
     bool layoutOk = lp ? g_engine->loadLayout(std::string(lp)) : false;
     SWIPE_LOG("layout=%d path=%s", layoutOk ? 1 : 0, lp ? lp : "(null)");
     if (lp) env->ReleaseStringUTFChars(layoutPath, lp);
     const char *p = modelPath ? env->GetStringUTFChars(modelPath, nullptr) : nullptr;
-    bool ok = p ? g_engine->loadModel(std::string(p)) : false;
+    g_modelPath = p ? p : "";
+    bool ok = p ? g_engine->loadModel(g_modelPath) : false;
     SWIPE_LOG("model=%d", ok ? 1 : 0);
     if (p) env->ReleaseStringUTFChars(modelPath, p);
     return (ok && layoutOk) ? JNI_TRUE : JNI_FALSE;
@@ -70,6 +76,7 @@ Java_com_android_inputmethod_latin_SwipeDecoder_nativeCreate(JNIEnv *env, jclass
 JNIEXPORT void JNICALL
 Java_com_android_inputmethod_latin_SwipeDecoder_nativeSetLayout(JNIEnv *env, jclass,
         jintArray labels, jfloatArray geom) {
+    std::lock_guard<std::mutex> lock(g_mutex);
     if (!g_engine) return;
     jsize n = env->GetArrayLength(labels);
     jint *l = env->GetIntArrayElements(labels, nullptr);
@@ -92,7 +99,6 @@ Java_com_android_inputmethod_latin_SwipeDecoder_nativeSetLayout(JNIEnv *env, jcl
 JNIEXPORT jint JNICALL
 Java_com_android_inputmethod_latin_SwipeDecoder_nativeSetWords(JNIEnv *env, jclass,
         jobjectArray words, jintArray freqs) {
-    if (!g_engine) return 0;
     std::vector<std::pair<std::string, int>> ws;
     jsize n = env->GetArrayLength(words);
     jint *f = env->GetIntArrayElements(freqs, nullptr);
@@ -105,12 +111,28 @@ Java_com_android_inputmethod_latin_SwipeDecoder_nativeSetWords(JNIEnv *env, jcla
         env->DeleteLocalRef(js);
     }
     if (f) env->ReleaseIntArrayElements(freqs, f, JNI_ABORT);
-    return (jint) g_engine->setWords(ws);
+    // Build the new vocabulary in a second engine, so swipes keep working on the old one meanwhile.
+    auto fresh = std::make_unique<swipekb::SwipeEngine>();
+    std::string modelPath;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        if (!g_engine) return 0;
+        modelPath = g_modelPath;
+        fresh->setLayout(g_engine->layout());
+    }
+    if (!fresh->loadModel(modelPath)) return 0;
+    const size_t count = fresh->setWords(ws);
+    std::lock_guard<std::mutex> lock(g_mutex);
+    // The keyboard may have been resized while the words were loading.
+    fresh->setLayout(g_engine->layout());
+    g_engine = std::move(fresh);
+    return (jint) count;
 }
 
 JNIEXPORT jobjectArray JNICALL
 Java_com_android_inputmethod_latin_SwipeDecoder_nativeDecode(JNIEnv *env, jclass,
-        jfloatArray xs, jfloatArray ys, jlongArray ts, jfloat aspect, jint topN) {
+        jfloatArray xs, jfloatArray ys, jlongArray ts, jfloat aspect, jfloatArray outScores) {
+    const jsize topN = env->GetArrayLength(outScores);
     jsize n = env->GetArrayLength(xs);
     jobjectArray empty = env->NewObjectArray(0, env->FindClass("java/lang/String"), nullptr);
     if (!g_engine || n < 2) return empty;
@@ -125,6 +147,7 @@ Java_com_android_inputmethod_latin_SwipeDecoder_nativeDecode(JNIEnv *env, jclass
     env->ReleaseFloatArrayElements(xs, x, JNI_ABORT);
     env->ReleaseFloatArrayElements(ys, y, JNI_ABORT);
     env->ReleaseLongArrayElements(ts, t, JNI_ABORT);
+    std::lock_guard<std::mutex> lock(g_mutex);
     auto cands = g_engine->decode(trace, aspect, topN);
     jclass strCls = env->FindClass("java/lang/String");
     jobjectArray out = env->NewObjectArray((jsize) cands.size(), strCls, nullptr);
@@ -133,12 +156,15 @@ Java_com_android_inputmethod_latin_SwipeDecoder_nativeDecode(JNIEnv *env, jclass
         jstring js = env->NewStringUTF(w.c_str());
         env->SetObjectArrayElement(out, (jsize) i, js);
         env->DeleteLocalRef(js);
+        const jfloat score = cands[i].score;
+        env->SetFloatArrayRegion(outScores, (jsize) i, 1, &score);
     }
     return out;
 }
 
 JNIEXPORT jboolean JNICALL
 Java_com_android_inputmethod_latin_SwipeDecoder_nativeReady(JNIEnv *, jclass) {
+    std::lock_guard<std::mutex> lock(g_mutex);
     return g_engine && g_engine->ready() ? JNI_TRUE : JNI_FALSE;
 }
 

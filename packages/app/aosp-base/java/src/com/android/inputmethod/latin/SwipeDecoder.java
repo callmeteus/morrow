@@ -54,7 +54,7 @@ public final class SwipeDecoder {
         + "m\t0.80\t0.8333\t0.05\t0.1667\n";
     private static native int nativeSetWords(String[] words, int[] freqs);
     private static native String[] nativeDecode(float[] xs, float[] ys, long[] ts,
-            float aspect, int topN);
+            float aspect, float[] outScores);
     private static native boolean nativeReady();
 
     private static boolean sInitAttempted = false;
@@ -115,6 +115,12 @@ public final class SwipeDecoder {
     // expected by the gesture trainer.
     private static float[] sCollectorGeometry;
     private static float[] sCollectorArea;
+    // gti.dev: letter box of the current keyboard, null until a letter layout was shown.
+    private static SwipeLetterArea sLetterArea;
+    // gti.dev: candidates asked from the decoder before the previous word reorders them.
+    private static final int RESCORE_CANDIDATES = 10;
+    private static final int SHOWN_CANDIDATES = 3;
+    private static SwipeRescorer sRescorer;
 
     public static float[] getCollectorGeometry() { return sCollectorGeometry; }
     public static float[] getCollectorArea() { return sCollectorArea; }
@@ -130,7 +136,8 @@ public final class SwipeDecoder {
         java.util.ArrayList<Float> geom = new java.util.ArrayList<>();
         float minx = 1f, maxx = 0f, miny = 1f, maxy = 0f;
         for (com.android.inputmethod.keyboard.Key key : keyboard.getSortedKeys()) {
-            final int code = key.getCode();
+            // Capital letters (start of a sentence) use the same keys.
+            final int code = Character.toLowerCase(key.getCode());
             if (code < 'a' || code > 'z') continue;
             final float cx = (key.getX() + key.getWidth() / 2f) / w;
             final float cy = (key.getY() + key.getHeight() / 2f) / h;
@@ -149,27 +156,52 @@ public final class SwipeDecoder {
         for (int i = 0; i < l.length; i++) l[i] = labels.get(i);
         float[] g = new float[geom.size()];
         for (int i = 0; i < g.length; i++) g[i] = geom.get(i);
+        // gti.dev: the decoder works in the letter area; the collector keeps the keyboard box.
+        final SwipeLetterArea letters = new SwipeLetterArea(minx * w, miny * h, maxx * w, maxy * h);
+        for (int i = 0; i + 3 < g.length; i += 4) {
+            g[i] = letters.x(g[i] * w);
+            g[i + 1] = letters.y(g[i + 1] * h);
+            g[i + 2] = letters.width(g[i + 2] * w);
+            g[i + 3] = letters.height(g[i + 3] * h);
+        }
+        sLetterArea = letters;
         nativeSetLayout(l, g);
     }
 
     public static boolean isReady() { return sInitAttempted && nativeReady(); }
 
-    /** Decodes gesture points given in keyboard pixel coordinates. */
-    public static String[] decodeGesture(int[] xPx, int[] yPx, long[] times, int count) {
-        if (!isReady() || count < 2) return new String[0];
+    /**
+     * Decodes gesture points given in keyboard pixel coordinates.
+     *
+     * @param xPx Horizontal positions
+     * @param yPx Vertical positions
+     * @param times Time of each point in milliseconds
+     * @param count Number of valid points
+     * @param previousWord Word before the swipe, {@link SwipeRescorer#SENTENCE_START}, or null
+     * @return Best words first, empty when nothing can be decoded
+     */
+    public static String[] decodeGesture(int[] xPx, int[] yPx, long[] times, int count,
+            String previousWord) {
+        final SwipeLetterArea letters = sLetterArea;
+        if (!isReady() || letters == null || count < 2) return new String[0];
         final float[] xs = new float[count];
         final float[] ys = new float[count];
         final long[] ts = new long[count];
         for (int i = 0; i < count; ++i) {
-            xs[i] = xPx[i] / (float) sKeyboardWidth;
-            ys[i] = yPx[i] / (float) sKeyboardHeight;
+            xs[i] = letters.x(xPx[i]);
+            ys[i] = letters.y(yPx[i]);
             ts[i] = times[i];
         }
-        final float aspect = (float) sKeyboardHeight / (float) sKeyboardWidth;
+        final float aspect = letters.aspect();
         StringBuilder dbg = new StringBuilder("pts=");
         for (int i = 0; i < count; ++i) dbg.append(String.format("(%.2f,%.2f)", xs[i], ys[i]));
         Log.i(TAG, "decode n=" + count + " kb=" + sKeyboardWidth + "x" + sKeyboardHeight + " " + dbg);
-        return decode(xs, ys, ts, aspect, 3);
+        final float[] scores = new float[RESCORE_CANDIDATES];
+        final String[] words = nativeDecode(xs, ys, ts, aspect, scores);
+        final SwipeRescorer rescorer = sRescorer;
+        if (rescorer == null) return java.util.Arrays.copyOf(words,
+                Math.min(SHOWN_CANDIDATES, words.length));
+        return rescorer.rank(previousWord, words, scores, SHOWN_CANDIDATES);
     }
 
     /** Loads the bundled word<TAB>freq list into the decoder lexicon. */
@@ -191,18 +223,23 @@ public final class SwipeDecoder {
                 catch (Exception e) { freqs.add(128); }
             }
             r.close();
+            if (sRescorer == null) {
+                final SwipeRescorer rescorer = new SwipeRescorer();
+                try (java.io.Reader pairs = new java.io.InputStreamReader(
+                        c.getResources().openRawResource(R.raw.swipe_pairs),
+                        java.nio.charset.StandardCharsets.UTF_8)) {
+                    Log.i(TAG, "word pairs=" + rescorer.load(pairs));
+                }
+                sRescorer = rescorer;
+            }
             // gti.dev: add the words the user typed repeatedly so the swipe
             // decoder recognises them as first-class entries, not just a score
             // boost on whatever the main dictionary returned.
             final UserLexicon lexicon = UserLexicon.get();
-            if (lexicon != null) {
-                for (final Map.Entry<String, Integer> e : lexicon.frequentWords(2).entrySet()) {
-                    final String w = e.getKey();
-                    if (words.contains(w)) continue;
-                    words.add(w);
-                    freqs.add(Math.min(255, 128 + e.getValue() * 8));
-                }
-            }
+            SwipeUserWords.merge(words, freqs, SwipeUserWords.personalWords(c),
+                    lexicon == null ? java.util.Collections.<String, Integer>emptyMap()
+                            : lexicon.frequentWords(UserLexicon.FREQUENT_THRESHOLD));
+            SwipeUserWords.observe(c, () -> reloadUserWords(c));
             int[] f = new int[freqs.size()];
             for (int i = 0; i < f.length; i++) f[i] = freqs.get(i);
             int n = setWords(words.toArray(new String[0]), f);
@@ -222,10 +259,5 @@ public final class SwipeDecoder {
     /** gti.dev: reload the bundled words plus the freshly learned user words. */
     public static void reloadUserWords(final Context c) {
         if (isReady()) initWords(c);
-    }
-
-    /** Decodes a swipe. Coordinates are 0..1 of the keyboard, times in ms. */
-    public static String[] decode(float[] xs, float[] ys, long[] ts, float aspect, int topN) {
-        return nativeDecode(xs, ys, ts, aspect, topN);
     }
 }
