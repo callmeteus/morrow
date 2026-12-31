@@ -37,6 +37,10 @@ struct EngineParams {
     // through the typed word's keys; the network is far surer about such a path than about a real swipe, so words a
     // real swipe could have produced fall out. Used only by LanguageEngine::swapCandidates (SwapParams).
     float temperature = 1.f;
+    // gti.dev: how much a word gains for doubling the letters the finger circled (nats).
+    float loopBonus = 8.f;
+    // Words looked at after the circles are taken out of the swipe.
+    int loopRerank = 80;
 };
 
 class SwipeEngine {
@@ -79,6 +83,7 @@ public:
     std::vector<float> pathScores(const std::vector<std::string> &words) const;
 
 private:
+    std::vector<SwipeCandidate> decodePlain(const std::vector<SwipePoint> &trace, float aspect, int topN);
     struct Data {
         SwipeLayout layout;
         SwipeLexicon lex;

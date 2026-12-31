@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "swipekb/swipe_loops.hpp"
+
 namespace swipekb {
 
 SwipeEngine::SwipeEngine(const SwipeEngine &o) : params(o.params), d_(o.d_), prior_(o.prior_), hints_(o.hints_) {
@@ -59,6 +61,25 @@ void SwipeEngine::setPrior(std::function<float(uint32_t)> prior, std::vector<uin
 }
 
 std::vector<SwipeCandidate> SwipeEngine::decode(const std::vector<SwipePoint> &trace, float aspect, int topN) {
+    if (!ready() || trace.empty() || topN <= 0 || params.loopBonus <= 0) return decodePlain(trace, aspect, topN);
+    const SwipeLoops loops = findLoops(trace, d_->layout, aspect);
+    if (loops.empty()) return decodePlain(trace, aspect, topN);
+    // The swipe as drawn stays in the race: some words really do turn around on themselves.
+    auto doubled = decodePlain(loops.trace, aspect, std::max(topN, params.loopRerank));
+    auto res = decodePlain(trace, aspect, topN);
+    for (auto &c : doubled) {
+        if (!loops.matches(d_->lex.text(c.word), d_->layout, aspect)) continue;
+        c.score += params.loopBonus;
+        const auto same = std::find_if(res.begin(), res.end(), [&](const SwipeCandidate &r) { return r.word == c.word; });
+        if (same == res.end()) res.push_back(c);
+        else same->score = std::max(same->score, c.score);
+    }
+    std::stable_sort(res.begin(), res.end(), [](const SwipeCandidate &a, const SwipeCandidate &b) { return a.score > b.score; });
+    if (res.size() > size_t(topN)) res.resize(size_t(topN));
+    return res;
+}
+
+std::vector<SwipeCandidate> SwipeEngine::decodePlain(const std::vector<SwipePoint> &trace, float aspect, int topN) {
     lastUsedNet_ = false;
     if (!ready() || trace.empty() || topN <= 0) return {};
     if (d_->net.ready() && d_->net.buildInput(trace, d_->layout, aspect, in_) && d_->net.forward(in_, lp_)) {

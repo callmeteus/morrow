@@ -43,7 +43,7 @@ endif()
 
 # ---- libswipe: OpenSwipe neural gesture decoder (MIT) + JNI ----
 set(SWIPE_ENGINE_DIR ${JNI_DIR}/../../../ai-model/openswipe-engine)
-file(GLOB SWIPE_CORE_SRCS ${SWIPE_ENGINE_DIR}/src/*.cpp)
+file(GLOB SWIPE_CORE_SRCS CONFIGURE_DEPENDS ${SWIPE_ENGINE_DIR}/src/*.cpp)
 add_library(swipe SHARED ${SWIPE_CORE_SRCS} ${JNI_DIR}/SwipeJni.cpp)
 target_include_directories(swipe PRIVATE ${SWIPE_ENGINE_DIR}/include)
 target_compile_options(swipe PRIVATE ${MORROW_OPT} -std=c++17)
