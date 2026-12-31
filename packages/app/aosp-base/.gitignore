@@ -8,6 +8,8 @@
 # Models are copied at build time from packages/ai-model (no need to duplicate in git).
 /java/res/raw/ggml_base.bin
 /java/res/raw/swipe_model.bin
+/java/res/raw/tinyasr_model.bin
+/java/res/raw/silero_vad.bin
 # Local build logs
 build_*.log
 aosp_build*.log

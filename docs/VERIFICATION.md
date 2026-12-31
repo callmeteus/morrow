@@ -1,5 +1,8 @@
 # Verification, 100% local STT, without Google's voice server
 
+> Recorded with the earlier Whisper engine. TinyASR replaced it on 2026-12-31;
+> this verification has not been repeated with it yet.
+
 This document records how it was verified that speech recognition works
 **entirely on the device**, without any dependency on Google's STT.
 

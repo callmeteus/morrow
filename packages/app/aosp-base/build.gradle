@@ -35,17 +35,12 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = false
 
-        // gti.dev: on-device Whisper STT.
+        // gti.dev: on-device STT, swipe decoder and AOSP dictionaries.
         ndk {
             if (project.hasProperty('singleAbi')) {
                 abiFilters 'arm64-v8a'
             } else {
                 abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
-            }
-        }
-        externalNativeBuild {
-            cmake {
-                arguments "-DWHISPER_LIB_DIR=" + new File(projectDir, '../../ai-model/whisper.cpp').canonicalPath.replace('\\', '/')
             }
         }
 
@@ -91,7 +86,7 @@ android {
 
     externalNativeBuild {
         cmake {
-            path 'whisper-jni/CMakeLists.txt'
+            path 'morrow-jni/CMakeLists.txt'
             version '3.22.1'
         }
     }
@@ -135,6 +130,17 @@ tasks.register('copySwipeModel', Copy) {
     from new File(projectDir, '../../ai-model/swipe_model.bin')
     into new File(projectDir, 'java/res/raw')
 }
+// Same for the speech models, which packages/ai-model/fetch-model.sh downloads.
+tasks.register('copySpeechModels', Copy) {
+    from new File(projectDir, '../../ai-model/models')
+    include 'tinyasr_model.bin', 'silero_vad.bin'
+    into new File(projectDir, 'java/res/raw')
+    doFirst {
+        if (!new File(projectDir, '../../ai-model/models/tinyasr_model.bin').exists()) {
+            throw new GradleException('Speech models missing. Run: sh packages/ai-model/fetch-model.sh')
+        }
+    }
+}
 tasks.matching { it.name == 'preBuild' }.configureEach {
-    dependsOn 'copySwipeModel'
+    dependsOn 'copySwipeModel', 'copySpeechModels'
 }

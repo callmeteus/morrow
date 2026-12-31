@@ -181,7 +181,7 @@ public final class CorrectionTracker {
         return e;
     }
 
-    /** Whisper token corrected by DictionaryCorrector. */
+    /** Recognized word corrected by DictionaryCorrector. */
     public Event onAsrCorrection(String raw, String replacement, int distance,
                                  int frequency, String voiceId, long nowMs) {
         Event e = next(nowMs, "asr_word", "voice");

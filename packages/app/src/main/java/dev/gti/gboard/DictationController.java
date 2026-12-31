@@ -103,7 +103,7 @@ public final class DictationController {
                                         System.currentTimeMillis()));
                 corrected = DictionaryCorrector.correct(t, destination);
                 CollectorClient.uploadVoice(voiceId, pcm, text, t, corrected, inferMs,
-                        rms, durationMs, "ggml-tiny-q8_0-bin", "pt", sessionId);
+                        rms, durationMs, "tinyasr-en-es-it-pt-v1", "pt", sessionId);
             } else {
                 corrected = DictionaryCorrector.correct(t);
             }

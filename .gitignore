@@ -8,8 +8,8 @@ local.properties
 *.iml
 .vscode/
 
-# The on-device model is fetched separately (see packages/ai-model/fetch-model.ps1).
-packages/app/src/main/assets/models/*.bin
+# The on-device speech models are fetched separately (see packages/ai-model/fetch-model.sh).
+packages/ai-model/models/
 
 # Native build intermediates
 packages/app/.externalNativeBuild/

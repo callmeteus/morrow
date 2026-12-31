@@ -6,7 +6,7 @@ import android.media.MediaRecorder;
 
 /**
  * Minimal microphone capture: 16 kHz mono 16-bit PCM, the native input format
- * for Whisper. Data callbacks fire on the capture thread.
+ * for the voice engine. Data callbacks fire on the capture thread.
  */
 public final class Recorder {
     public static final int SAMPLE_RATE = 16000;

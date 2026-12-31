@@ -3,7 +3,7 @@
  * Licensed under the Apache License, Version 2.0.
  *
  * On-device speech recognition for AOSP LatinIME, backed by the vendored
- * whisper.cpp engine (ggml-base, pt-BR). No network and no Google STT service.
+ * TinyASR engine (en/es/it/pt model). No network and no Google STT service.
  */
 package com.android.inputmethod.latin;
 
@@ -26,12 +26,15 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** Local Whisper STT plugged into AOSP LatinIME's voice key. */
+/** Local TinyASR STT plugged into AOSP LatinIME's voice key. */
 public final class LocalVoiceInput {
     private static final String TAG = "LocalVoiceInput";
-    // gti.dev: versioned name so a model change forces re-copy from assets.
-    // Contents are the faster ggml-tiny pt model (bundled as R.raw.ggml_base).
-    private static final String MODEL_FILE = "ggml-tiny-f32-v3.bin";
+    // gti.dev: versioned names so a model change forces re-copy from the resources.
+    private static final String MODEL_NAME = "tinyasr-en-es-it-pt-v1";
+    private static final String MODEL_FILE = MODEL_NAME + ".bin";
+    private static final String VAD_FILE = "silero-vad-v1.bin";
+    /** Whisper model of earlier versions; deleted to free its 77 MB. */
+    private static final String OLD_MODEL_FILE = "ggml-tiny-f32-v3.bin";
     private static final int SAMPLE_RATE = 16000;
 
     private static long ctx = 0;
@@ -49,9 +52,9 @@ public final class LocalVoiceInput {
     private static final float VOICE_RMS_THRESHOLD = 0.012f; // above this = speech
     private static final long SILENCE_TIMEOUT_MS = 1000;     // stop after ~1s of silence
 
-    private static native long nativeInit(String modelPath, int threads);
+    private static native long nativeInit(String modelPath, String vadPath);
     private static native void nativeFree(long ctx);
-    private static native String nativeTranscribe(long ctx, float[] audio, String lang, int threads);
+    private static native String nativeTranscribe(long ctx, float[] audio, String lang);
 
     public interface Listener {
         void onPartial(String text);
@@ -63,16 +66,21 @@ public final class LocalVoiceInput {
         void onRms(float rms);
     }
 
-    /** Copies the bundled model to internal storage on first run. */
-    private static String ensureModel(Context c) throws Exception {
-        File out = new File(c.getFilesDir(), MODEL_FILE);
-        if (out.exists() && out.length() > 10_000_000) return out.getAbsolutePath();
-        try (InputStream in = c.getResources().openRawResource(R.raw.ggml_base);
-             FileOutputStream fo = new FileOutputStream(out)) {
+    /**
+     * Copies a bundled model to internal storage on first run. The copy goes to a
+     * temporary name first, so an interrupted one is never taken for the model.
+     */
+    private static String ensureModel(Context c, int resId, String name) throws Exception {
+        File out = new File(c.getFilesDir(), name);
+        if (out.exists()) return out.getAbsolutePath();
+        File part = new File(c.getFilesDir(), name + ".part");
+        try (InputStream in = c.getResources().openRawResource(resId);
+             FileOutputStream fo = new FileOutputStream(part)) {
             byte[] buf = new byte[1 << 16];
             int n;
             while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
         }
+        if (!part.renameTo(out)) throw new java.io.IOException("could not rename " + part);
         return out.getAbsolutePath();
     }
 
@@ -81,13 +89,14 @@ public final class LocalVoiceInput {
         try {
             // gti.dev: load the native library on the caller thread (background on
             // the first mic tap) so the IME UI is never blocked by dlopen of the
-            // large whisper.cpp/ggml .so.
-            System.loadLibrary("whisper");
-            int threads = Math.max(2, Runtime.getRuntime().availableProcessors());
-            ctx = nativeInit(ensureModel(c), threads);
-            Log.i(TAG, "whisper ready ctx=" + ctx);
+            // speech library.
+            System.loadLibrary("tinyasr_jni");
+            ctx = nativeInit(ensureModel(c, R.raw.tinyasr_model, MODEL_FILE),
+                    ensureModel(c, R.raw.silero_vad, VAD_FILE));
+            Log.i(TAG, "tinyasr ready ctx=" + ctx);
+            new File(c.getFilesDir(), OLD_MODEL_FILE).delete();
         } catch (Exception e) {
-            Log.e(TAG, "init failed: " + e.getMessage());
+            Log.e(TAG, "init failed", e);
         }
     }
 
@@ -111,8 +120,8 @@ public final class LocalVoiceInput {
             startAfterInit(c, l);
             return;
         }
-        // gti.dev: the first tap loads the Whisper model, which can take a few
-        // seconds. Tell the user immediately and load it off the UI thread, then
+        // gti.dev: the first tap loads the speech model, which can take a
+        // moment. Tell the user immediately and load it off the UI thread, then
         // start recording when it is ready.
         l.onState("loading");
         new Thread(() -> {
@@ -124,7 +133,7 @@ public final class LocalVoiceInput {
                 return;
             }
             startAfterInit(c, l);
-        }, "whisper-init").start();
+        }, "voice-init").start();
     }
 
     private static void startAfterInit(final Context c, final Listener l) {
@@ -305,7 +314,7 @@ public final class LocalVoiceInput {
                 CollectorClient.uploadVoice(
                         voiceId,
                         pcm, s, clean, clean, inferMs[0], lastPeakRms, lastDurationMs,
-                        "ggml-tiny-f32-v3", "pt", CollectorHooks.sessionId());
+                        MODEL_NAME, "pt", CollectorHooks.sessionId());
                 l.onFinal(s, inferMs[0]);
             }
         }.execute();
@@ -334,7 +343,7 @@ public final class LocalVoiceInput {
     /** Runs transcribe with a hard timeout so a native hang cannot freeze the UI. */
     private static String doTranscribe(final short[] pcm, final int plen) {
                 if (pcm == null) return "";
-                // gti.dev: hard timeout so a native whisper_full hang can never
+                // gti.dev: hard timeout so a native hang can never
                 // leave the UI stuck in "Transcrevendo..." forever.
                 ExecutorService executor = Executors.newSingleThreadExecutor();
                 try {
@@ -342,7 +351,7 @@ public final class LocalVoiceInput {
                         @Override public String call() { return transcribe(pcm, plen); }
                     });
                     try {
-                        // gti.dev: remote backend or multi-chunk local inference can
+                        // gti.dev: remote backend or local inference can
                         // take longer for long dictations; scale the timeout.
                         final int chunkSec = 25;
                         final int chunks = Math.max(1,
@@ -376,46 +385,34 @@ public final class LocalVoiceInput {
             }
         }
         if (ctx == 0) return "";
-        // gti.dev: transcribe the ENTIRE recording so long dictations are not cut
-        // off. Whisper processes 30s mel windows internally and collect_text()
-        // joins all segments, so feeding all samples is safe. We split into
-        // 25s chunks anyway to bound per-call latency and avoid native hangs.
-        final int chunkSize = SAMPLE_RATE * 25;
-        final StringBuilder result = new StringBuilder();
+        // gti.dev: transcribe the ENTIRE recording in one call. TinyASR walks long
+        // audio with its own sliding window and cuts it at pauses, so splitting it
+        // here would only break words at the edges.
         try {
-            for (int offset = 0; offset < len; offset += chunkSize) {
-                final int useLen = Math.min(chunkSize, len - offset);
-                // Measure RMS and apply gentle automatic gain (Samsung MIC captures low).
-                double sumSq = 0.0;
-                for (int i = 0; i < useLen; i++) {
-                    final double s = pcm[offset + i] / 32768.0;
-                    sumSq += s * s;
-                }
-                final double rms = Math.sqrt(sumSq / useLen);
-                float gain = 1.0f;
-                if (rms > 1e-5 && rms < 0.05) {
-                    gain = (float) Math.min(6.0, 0.10 / rms);
-                }
-                final float[] f = new float[useLen];
-                for (int i = 0; i < useLen; i++) {
-                    f[i] = (float) Math.max(-1.0,
-                            Math.min(1.0, (pcm[offset + i] / 32768f) * gain));
-                }
-                Log.i(TAG, "transcribe chunk offset=" + offset + " len=" + useLen
-                        + " rms=" + String.format("%.5f", rms)
-                        + " gain=" + String.format("%.2f", gain));
-                final String t = nativeTranscribe(ctx, f, "pt", 4);
-                if (t != null && !t.trim().isEmpty()) {
-                    if (result.length() > 0) result.append(' ');
-                    result.append(t.trim());
-                }
+            // Measure RMS and apply gentle automatic gain (Samsung MIC captures low).
+            double sumSq = 0.0;
+            for (int i = 0; i < len; i++) {
+                final double s = pcm[i] / 32768.0;
+                sumSq += s * s;
             }
-            final String out = result.toString();
+            final double rms = Math.sqrt(sumSq / len);
+            float gain = 1.0f;
+            if (rms > 1e-5 && rms < 0.05) {
+                gain = (float) Math.min(6.0, 0.10 / rms);
+            }
+            final float[] f = new float[len];
+            for (int i = 0; i < len; i++) {
+                f[i] = (float) Math.max(-1.0, Math.min(1.0, (pcm[i] / 32768f) * gain));
+            }
+            Log.i(TAG, "transcribe len=" + len
+                    + " rms=" + String.format("%.5f", rms)
+                    + " gain=" + String.format("%.2f", gain));
+            final String out = nativeTranscribe(ctx, f, "pt").trim();
             Log.i(TAG, "transcribe result=\"" + out + "\"");
             return out;
         } catch (Exception e) {
-            Log.e(TAG, "transcribe failed: " + e.getMessage());
-            return result.toString();
+            Log.e(TAG, "transcribe failed", e);
+            return "";
         }
     }
 

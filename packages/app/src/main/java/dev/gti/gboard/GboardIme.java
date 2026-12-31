@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 
 /**
  * A Gboard-style keyboard whose speech dictation is served entirely by a local
- * Whisper model. Reproduces the Gboard UI structure from docs/REA_GBOARD_UI.md:
+ * voice model. Reproduces the Gboard UI structure from docs/REA_GBOARD_UI.md:
  * a suggestion strip above a Material keyboard, light/dark themes, accent
  * popups on long press, space-bar cursor swipe and glide typing. The mic key
  * is press-and-hold; release commits the locally recognized text.

@@ -7,7 +7,7 @@ import java.io.RandomAccessFile;
 
 /**
  * Minimal 16-bit PCM WAV reader: accepts any sample rate / channel count and
- * returns 16 kHz mono floats (Whisper's native input). Used by the file-based
+ * returns 16 kHz mono floats (the voice engine's native input). Used by the file-based
  * self-test so the on-device pipeline can be verified without a microphone.
  */
 public final class Wav {

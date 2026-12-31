@@ -1,6 +1,6 @@
 # Morrow
 
-A Gboard-style Android keyboard with on-device Whisper dictation, neural swipe
+A Gboard-style Android keyboard with on-device TinyASR dictation, neural swipe
 typing and a persistent user lexicon. The keyboard package is
 `com.android.inputmethod.latin`; the setup/launcher app is `dev.gti.gboard`.
 
@@ -12,6 +12,8 @@ typing and a persistent user lexicon. The keyboard package is
 - `packages/ai-model/` holds the vendored engines, trained models and gesture
   training scripts. Release binaries are published to Hugging Face and kept
   out of git.
+- `packages/ai-model/tinyasr/` is the vendored voice engine (Rust). CMake builds
+  it with cargo through `packages/ai-model/tinyasr-jni/`, shared by both apps.
 
 ## CI / Forgejo builds
 
@@ -23,9 +25,8 @@ Builds run on the self-hosted Forgejo instance, not on the local machine.
 - Runner: self-hosted Forgejo Actions runner with `runs-on: docker`
 - Build image: `mingc/android-build-box:latest` (JDK 17 + Android SDK/NDK/ CMake)
 
-The workflow downloads the Whisper model from
-`https://huggingface.co/gtihq/omnivox-lite` before building, copies it into
-`res/raw/`, builds both APKs and uploads them as the `morrow-apks` artifact.
+The workflow installs Rust, downloads the speech models with
+`packages/ai-model/fetch-model.sh`, builds both APKs and uploads them as the `morrow-apks` artifact.
 
 Trigger a build with `workflow_dispatch` in the Forgejo UI, or by pushing to
 `master`. After the run finishes, download the APKs from the Actions artifacts
@@ -61,7 +62,7 @@ duplicate them here.
   its acceptance rule and the user said so. A failed run is still uploaded (private, card says
   FAIL) so the result and the numbers are never lost.
 - Repositories: `gtihq/omnivox-pro` (Parakeet TDT, repo ai-personal-assistant) and
-  `gtihq/omnivox-lite` (Whisper base, repo morrow). Use a new revision or a clearly named
+  `gtihq/omnivox-lite` (Whisper base, used by Morrow until TinyASR replaced it). Use a new revision or a clearly named
   folder per run; never overwrite a published run.
 - Never put tokens in the repository or in logs. Use the logged-in `hf` CLI or `HF_TOKEN` from
   the environment. Ask the user to run `hf auth login` if it is missing.

@@ -13,9 +13,6 @@ configurations.all {
     }
 }
 
-// Path to the vendored whisper.cpp source tree (forward slashes for CMake).
-def whisperDir = new File(projectDir, '../ai-model/whisper.cpp').canonicalPath.replace('\\', '/')
-
 android {
     namespace 'dev.gti.gboard'
     compileSdk 34
@@ -28,17 +25,19 @@ android {
         versionName "0.1.0"
 
         ndk {
-            // Build the on-device Whisper engine for the common ABIs.
+            // Build the on-device speech engine for the common ABIs.
             if (project.hasProperty('singleAbi')) {
                 abiFilters 'arm64-v8a'
             } else {
                 abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
             }
         }
-        externalNativeBuild {
-            cmake {
-                arguments "-DWHISPER_LIB_DIR=" + whisperDir
-            }
+    }
+
+    // The speech models come from packages/ai-model/fetch-model.sh.
+    sourceSets {
+        main {
+            assets.srcDirs += '../ai-model/models'
         }
     }
 
@@ -67,7 +66,7 @@ android {
 
     externalNativeBuild {
         cmake {
-            path = file("src/main/jni/whisper/CMakeLists.txt")
+            path = file("src/main/jni/voice/CMakeLists.txt")
             version "3.22.1"
         }
     }

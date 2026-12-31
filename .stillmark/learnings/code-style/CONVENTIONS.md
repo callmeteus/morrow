@@ -15,7 +15,7 @@ Observed in the project's own code. The vendored engines under `packages/ai-mode
 
 ## Native and build
 
-- The JNI bridge for the setup app lives under `packages/app/src/main/jni/whisper` and is built with CMake.
+- Both apps share the voice JNI bridge in `packages/ai-model/tinyasr-jni`. CMake calls cargo to build the vendored Rust engine.
 - The IME has its own Gradle build and its own JNI directory under `packages/app/aosp-base/`.
 - Gradle runs from inside `packages/app/`, with wrapper version 8.9, Android Gradle Plugin 8.5.2, NDK 28.2.13676358 and CMake 3.22.1.
 - Release binaries stay out of git and are published to Hugging Face.

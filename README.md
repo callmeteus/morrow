@@ -4,29 +4,29 @@
 
 <p align="center">
   <a href="#features"><img src="https://img.shields.io/badge/voice-100%25%20on--device-00d4ff?style=flat-square" alt="on-device voice"></a>
-  <a href="#monorepo-layout"><img src="https://img.shields.io/badge/stack-AOSP%20LatinIME%20%2B%20whisper.cpp-7c3aed?style=flat-square" alt="stack"></a>
+  <a href="#monorepo-layout"><img src="https://img.shields.io/badge/stack-AOSP%20LatinIME%20%2B%20TinyASR-7c3aed?style=flat-square" alt="stack"></a>
   <a href="#verification"><img src="https://img.shields.io/badge/network-zero%20Google%20STT%20calls-22c55e?style=flat-square" alt="no google stt"></a>
   <a href="#build"><img src="https://img.shields.io/badge/JDK-17-2563eb?style=flat-square" alt="jdk 17"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20vendored%20deps-64748b?style=flat-square" alt="license"></a>
 </p>
 
 An Android keyboard in the style of Gboard with **100% local voice dictation**.
-Speech recognition runs on the device with **whisper.cpp** (Whisper `base`,
-CPU), with no dependency on Google's speech service. Everything works offline,
+Speech recognition runs on the device with **TinyASR**, the open model
+published by Telegram, with no dependency on Google's speech service. Everything works offline,
 including swipe typing and local dictionary correction.
 
 ---
 
 ## Features
 
-- **Fully offline.** The model (`ggml-base.bin`, ~141 MB) is bundled in the
-  assets and executed on the device through JNI (`libwhisper.so`). No network
-  round-trip is required at any point.
-- **Fast.** On-device inference takes roughly 0.3-0.6 s for short phrases on
-  arm64. An optional OpenAI-compatible server backend can be enabled in the
-  setup screen, with automatic fallback to the local model.
-- **Portuguese by default.** Transcription uses `pt`; the `base` model is
-  multilingual (99 languages) and the language is configurable.
+- **Fully offline.** The model (~37 MB) is bundled in the app and executed on
+  the device through JNI (`libtinyasr_jni.so`). No network round-trip is
+  required at any point.
+- **Fast.** On a desktop CPU with two threads it runs about 25 times faster
+  than real time. An optional OpenAI-compatible server backend can be enabled in
+  the setup screen, with automatic fallback to the local model.
+- **Portuguese by default.** Transcription uses `pt`. The bundled pack also
+  recognizes English, Spanish and Italian, one language per dictation.
 - **Local dictionary correction.** Unknown ASR words are compared with a
   3,000-word pt-BR frequency dictionary (edit distance 1-2, accent-insensitive)
   and replaced by the most frequent candidate. This is the local analogue of
@@ -47,20 +47,30 @@ including swipe typing and local dictionary correction.
 
 ## Models
 
-The two trained artifacts are published on Hugging Face under the `gtihq`
-account. Both are multilingual and run fully on-device.
+Speech recognition uses a third-party model. The swipe model is trained for this
+project and published on Hugging Face under the `gtihq` account. Both run fully
+on-device.
 
-| Model | Hugging Face | Format | What it does |
+| Model | Source | File | What it does |
 | --- | --- | --- | --- |
-| **OmniVox Lite** | [`gtihq/omnivox-lite`](https://huggingface.co/gtihq/omnivox-lite) | `ggml-base.bin` (~141 MB) | Whisper base for local speech recognition, bundled with the pt-BR correction dictionaries |
+| **TinyASR** | [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) (Telegram, Apache-2.0) | `en-es-it-pt.tzf` (~37 MB, 31 MB compressed) | Speech recognition in English, Spanish, Italian and Portuguese |
 | **Omniglide** | [`gtihq/omniglide`](https://huggingface.co/gtihq/omniglide) | `swipe_model.bin` (~2 MB) | Neural swipe decoder trained on real Portuguese and English gesture traces |
 
-Download them with the Hugging Face CLI:
+`packages/ai-model/fetch-model.sh` downloads the speech models from a pinned
+commit and checks them. The swipe model is versioned in this repository.
 
-```bash
-hf download gtihq/omnivox-lite ggml-base.bin --local-dir .
-hf download gtihq/omniglide swipe_model.bin --local-dir .
-```
+Word error rate on 120 clips of spontaneous Brazilian Portuguese (NURC-SP),
+measured on a desktop CPU:
+
+| Model | Size | Word error rate |
+| --- | --- | --- |
+| TinyASR | 37 MB | 14.4% |
+| Parakeet TDT 0.6B v3 int8 | 487 MB | 13.6% |
+| Fluid Speech Pro int8 | 801 MB | 10.9% |
+
+Earlier versions used Whisper base (OmniVox Lite,
+[`gtihq/omnivox-lite`](https://huggingface.co/gtihq/omnivox-lite)). On 25 of
+those clips it had 30.0% of errors, against 17.9% for TinyASR.
 
 Model cards and license notes live in [`releases/omnivox-lite`](releases/omnivox-lite/README.md)
 and [`releases/omniglide`](releases/omniglide/README.md). The release binaries
@@ -73,7 +83,7 @@ products:
 
 1. **`docs/REA_VOICE_CURSOR.md`**: analysis of Voice Cursor, its speech model
    (faster-whisper `base`/int8), its interaction model (push-to-talk plus live
-   transcript) and the decision to port it to whisper.cpp on the device.
+   transcript) and the decision to run speech recognition on the device.
 2. **`docs/REA_GBOARD.md`**: analysis of the real Gboard APK (decompiled with
    jadx), showing where Gboard calls Google STT and the exact replacement point
    implemented here.
@@ -95,22 +105,22 @@ morrow/
 │   │   ├── gradlew, gradle/          # Gradle 8.9 wrapper
 │   │   ├── src/main/
 │   │   │   ├── AndroidManifest.xml   # activities, provider, RECORD_AUDIO
-│   │   │   ├── assets/models/        # ggml-base.bin (~141 MB, gitignored)
-│   │   │   ├── jni/whisper/          # CMakeLists.txt + jni.cpp (JNI bridge)
+│   │   │   ├── jni/voice/            # CMakeLists.txt of the voice engine
 │   │   │   ├── java/dev/gti/gboard/  # SetupActivity, VoiceEngine, etc.
 │   │   │   └── res/                  # strings, theme, icons
 │   │   └── aosp-base/                # AOSP LatinIME (the installed keyboard)
 │   │       ├── java/                 # LatinIME, KeyboardState, UsageLog, etc.
 │   │       ├── native/               # AOSP dictionaries (JNI)
-│   │       ├── whisper-jni/          # Whisper + swipe JNI (CMakeLists)
+│   │       ├── morrow-jni/           # voice, swipe and AOSP JNI (CMakeLists)
 │   │       └── gradlew               # independent wrapper
 │   └── ai-model/                     # everything related to AI
-│       ├── whisper.cpp/              # vendored whisper.cpp + ggml (MIT)
+│       ├── tinyasr/                  # vendored TinyASR engine in Rust (Apache-2.0)
+│       ├── tinyasr-jni/              # JNI bridge shared by both apps
+│       ├── models/                   # speech models (~39 MB, gitignored)
 │       ├── openswipe-engine/         # vendored swipe engine (MIT)
 │       ├── gesture-training/         # swipe model training data and scripts
 │       ├── swipe_model.bin           # trained neural swipe model (~2 MB)
-│       ├── fetch-model.ps1           # downloads ggml-base.bin into app assets
-│       └── prepare-aosp.ps1          # copies the model into aosp-base res/raw
+│       └── fetch-model.sh            # downloads the speech models
 └── docs/                             # REA artifacts, evidence and this README
     └── assets/banner.png             # rendered ASCII-art banner
 ```
@@ -120,6 +130,8 @@ morrow/
 - JDK 17 (`JAVA_HOME`)
 - Android SDK with `platforms;android-34`, `build-tools;36.0.0`,
   `ndk;28.2.13676358`, `cmake;3.22.1` and `platform-tools`
+- Rust, with the Android targets: `rustup target add aarch64-linux-android
+  armv7-linux-androideabi x86_64-linux-android`
 - A Gradle wrapper is included in `packages/app` (Gradle 8.9), so no global
   Gradle installation is needed
 
@@ -130,8 +142,8 @@ Run the commands from `packages/app`, which owns its own Gradle build:
 ```powershell
 cd packages/app
 
-# 1. first build only: download the model into assets
-powershell -ExecutionPolicy Bypass -File ..\ai-model\fetch-model.ps1
+# 1. first build only: download the speech models (Git Bash)
+sh ../ai-model/fetch-model.sh
 
 # 2. build the debug APK (3 ABIs: arm64-v8a, armeabi-v7a, x86_64)
 .\gradlew.bat assembleDebug
@@ -187,7 +199,7 @@ adb shell ime set com.android.inputmethod.latin/.LatinIME
 - Three symbol pages (`ABC`, `?123`, `=\<`) plus an emoji picker.
 - Dictation can be cancelled with an ✕ button before committing.
 - Backspace repeats character by character when held.
-- `TranscriptCleaner` removes Whisper artifacts such as `[BACKGROUND MUSIC]`.
+- `TranscriptCleaner` removes speech-model artifacts such as `[BACKGROUND MUSIC]`.
 - The waveform is driven by real microphone RMS, not a random animation.
 
 ## Usage telemetry
@@ -218,7 +230,7 @@ upload path to a server.
 
 - No Google STT socket is opened: the app never binds to a system speech
   service and never uses `android.speech.SpeechRecognizer`. The path is
-  `AudioRecord → 16 kHz PCM → libwhisper.so (JNI) → text`.
+  `AudioRecord → 16 kHz PCM → libtinyasr_jni.so (JNI) → text`.
 - The setup screen self-test and the WAV test run the same pipeline as the
   keyboard. Trigger the WAV test headlessly with:
   `adb shell am start -n dev.gti.gboard/.SetupActivity --ez wavtest 1`.
@@ -226,9 +238,9 @@ upload path to a server.
   be impossible with a network dependency. See
   `docs/evidence/device_selftest.md` and
   `docs/evidence/device_selftest_airplane.log`.
-- Host-side verification with the same model: 6.8 s of Portuguese audio
-  transcribes in about 1.5 s (RTF ≈ 0.22) with the network disabled. Exact
-  commands and captured output are in `docs/VERIFICATION.md`.
+- `docs/VERIFICATION.md` and the evidence files were recorded with the earlier
+  Whisper engine. With TinyASR, the setup app transcribed a 4.1 s clip in
+  0.33 s on an x86_64 emulator. A run on a real phone is still missing.
 
 ## Unit tests
 
@@ -243,9 +255,9 @@ emulator is required.
 
 ## Notes and limitations
 
-- The `base` model favours speed. For higher accuracy in pt-BR, replace the
-  asset with `ggml-small` or `ggml-medium` (more RAM and latency); only
-  `MODEL_ASSET`/`MODEL_FILE` in `VoiceEngine.java` needs to change.
+- The voice model recognizes one language per dictation and has a higher error
+  rate in English than in Portuguese.
+- It often misses rare names and nicknames.
 - Live partial transcription uses the same context; on slow devices, increase
   `PARTIAL_EVERY_MS` in `DictationController.java`.
 - The original Google Gboard and Samsung keyboards remain installed and are
@@ -254,13 +266,13 @@ emulator is required.
 ## License
 
 Third-party components are vendored under their own licenses:
-whisper.cpp and ggml (MIT), OpenSwipe engine (MIT), and AOSP LatinIME
+TinyASR (Apache 2.0), Silero VAD model (MIT), OpenSwipe engine (MIT), and AOSP LatinIME
 (Apache 2.0). See each vendored directory for its license file.
 
 ## Coleta de dataset (apenas builds de debug)
 
 O coletor em `packages/backend/` recebe, de builds **debug**, os dados brutos usados para
-melhorar o teclado: áudio WAV do ditado, o texto original do Whisper e o
+melhorar o teclado: áudio WAV do ditado, o texto original do reconhecimento e o
 resultado da correção, gestos de swipe com o trace e a palavra decodificada, e
 eventos da faixa de sugestões (qual posição foi escolhida, sugestões ignoradas,
 bursts de backspace etc.). Nada disso é coletado em release, que não tem
@@ -334,9 +346,8 @@ extraído.
 
 ## Notas e limitações
 
-- O modelo `base` prioriza velocidade; para mais precisão em pt-BR troque o
-  asset por `ggml-small`/`ggml-medium` (aumentam RAM/tiempo, o código não
-  muda, apenas `MODEL_ASSET`/`MODEL_FILE` em `VoiceEngine.java`).
+- O modelo de voz reconhece um idioma por ditado e erra mais em inglês do que em
+  português. Também costuma errar nomes raros e apelidos.
 - A transcrição parcial ao vivo (a cada ~2,5 s) usa o mesmo contexto; em
   aparelhos muito modestos aumente `PARTIAL_EVERY_MS` em
   `DictationController.java`.

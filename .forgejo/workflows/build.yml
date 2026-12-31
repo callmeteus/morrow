@@ -15,13 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download Whisper model
+      - name: Install Rust with the Android target
         run: |
-          pip install -q huggingface_hub
-          hf download gtihq/omnivox-lite ggml-base.bin \
-            --local-dir packages/app/src/main/assets/models
-          cp packages/app/src/main/assets/models/ggml-base.bin \
-            packages/app/aosp-base/java/res/raw/ggml_base.bin
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal \
+            --default-toolchain 1.99.0 --target aarch64-linux-android
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Download speech models
+        run: sh packages/ai-model/fetch-model.sh
 
       - name: Build setup app
         working-directory: packages/app

@@ -4,7 +4,7 @@
  *
  * Optional OpenAI-compatible speech-to-text backend. The keyboard is
  * offline-first: by default every dictation is transcribed on-device by
- * LocalVoiceInput (whisper.cpp). If the user configures an external server,
+ * LocalVoiceInput (TinyASR). If the user configures an external server,
  * audio is sent to POST {baseUrl}/audio/transcriptions using the standard
  * multipart form ("file", "model", "language") and the JSON "text" field is
  * returned. Works with OpenAI, localai, faster-whisper-server,

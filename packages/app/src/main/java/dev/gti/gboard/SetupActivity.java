@@ -58,7 +58,7 @@ public class SetupActivity extends AppCompatActivity {
                 engineReady = true;
                 Log.i(TAG, "WAV-SELFTEST: engine ready (dict_size=" + DictionaryCorrector.size() + ")");
                 runOnUiThread(() -> {
-                    status.append("\n• Modelo de voz carregado (Whisper base, local).");
+                    status.append("\n• Modelo de voz carregado (no celular).");
                     status.append("\n• Dicionário pt-BR local: " + DictionaryCorrector.size() + " palavras.");
                 });
                 if (autoWav) {
@@ -80,7 +80,7 @@ public class SetupActivity extends AppCompatActivity {
 
         TextView desc = new TextView(this);
         desc.setText(
-            "Teclado no estilo Gboard com ditado por voz 100% local (Whisper embarcado).\n\n" +
+            "Teclado no estilo Gboard com ditado por voz 100% local.\n\n" +
             "1. Habilite o teclado nas configurações de entrada.\n" +
             "2. Conceda a permissão de microfone.\n" +
             "3. Use o botão de teste abaixo para validar o STT local.\n\n" +
@@ -213,7 +213,7 @@ public class SetupActivity extends AppCompatActivity {
 
         TextView hint = new TextView(this);
         hint.setText("Compativel com OpenAI / localai / faster-whisper-server / Speaches. "
-                + "O teclado tenta o servidor e, se falhar, volta para o Whisper local.\n\n"
+                + "O teclado tenta o servidor e, se falhar, volta para o modelo de voz do celular.\n\n"
                 + "Diagnostico: salvo apenas no aparelho em "
                 + "/data/data/com.android.inputmethod.latin/files/swipe_diagnostics.jsonl\n\n"
                 + "Coleta de dataset: somente em build debug, sem consentimento. "
@@ -293,7 +293,7 @@ public class SetupActivity extends AppCompatActivity {
      * own external files dir (no permissions needed; push it with
      *   adb push x.wav /sdcard/Android/data/dev.gti.gboard/files/
      * ). Exercises the exact same on-device pipeline as dictation
-     * (WAV -> 16 kHz mono -> libwhisper.so -> dictionary correction) and
+     * (WAV -> 16 kHz mono -> libtinyasr_jni.so -> dictionary correction) and
      * reports inference time / RTF, so latency can be verified without a mic.
      */
     private void runWavSelfTest() {

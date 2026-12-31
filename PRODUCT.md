@@ -2,7 +2,7 @@
 
 ## What this product is
 
-Morrow is an Android keyboard with fully on-device voice dictation. Speech recognition runs through whisper.cpp on the device. The keyboard also decodes swipe gestures with a local neural model and ranks suggestions from a local dictionary. No network round-trip is required for dictation, swipe typing or correction.
+Morrow is an Android keyboard with fully on-device voice dictation. Speech recognition runs through TinyASR on the device. The keyboard also decodes swipe gestures with a local neural model and ranks suggestions from a local dictionary. No network round-trip is required for dictation, swipe typing or correction.
 
 The repository holds two Gradle builds: the setup and launcher app under `packages/app/` and the IME under `packages/app/aosp-base/`. The vendored engines, trained models and gesture training scripts live in `packages/ai-model/`.
 
@@ -22,7 +22,7 @@ People who want dictation and swipe typing in Portuguese on an Android device wi
 
 ## Models
 
-Two trained artifacts are published under the `gtihq` account on Hugging Face: OmniVox Lite for speech recognition and Omniglide for swipe decoding. The Forgejo build downloads the Whisper model before building and copies it into `res/raw/`.
+Speech recognition uses TinyASR, the open model published by Telegram (Apache-2.0), with its English, Spanish, Italian and Portuguese pack. The Forgejo build downloads it before building. Swipe decoding uses Omniglide, trained for this project and published under the `gtihq` account on Hugging Face.
 
 ## Tone of voice
 

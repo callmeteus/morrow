@@ -1,4 +1,4 @@
-# The on-device Whisper engine is native; keep the JNI bridge intact.
+# The on-device voice engine is native; keep the JNI bridge intact.
 -keepclasseswithmembernames class * {
     native <methods>;
 }

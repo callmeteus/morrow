@@ -1,5 +1,7 @@
 # OmniVox Lite training preparation
 
+> Paused: Morrow now uses TinyASR, so OmniVox Lite is no longer bundled.
+
 OmniVox Lite is the Whisper base 74M model exported to ggml and bundled with
 Morrow. This folder will hold its fine-tuning scripts. Nothing is implemented
 here yet: the training script comes later. This README only records how the
