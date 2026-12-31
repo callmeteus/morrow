@@ -24,9 +24,11 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public final class UsageLog {
     private static final String TAG = "UsageLog";
@@ -245,8 +247,11 @@ public final class UsageLog {
 
     public void flush() {
         try {
-            mWriter.shutdown();
-            mWriter.awaitTermination(2, TimeUnit.SECONDS);
+            // The instance outlives the service, so the writer must stay usable: Android destroys
+            // and recreates the service when the user switches keyboards.
+            mWriter.submit(() -> { }).get(2, TimeUnit.SECONDS);
+        } catch (ExecutionException | TimeoutException e) {
+            Log.w(TAG, "flush did not finish", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
