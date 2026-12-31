@@ -22,6 +22,7 @@
     <style name="KeyboardTheme.LXX_Light" parent="KeyboardIcons.LXX_Light">
         <item name="emojiTabBarBackground">@color/emoji_tab_page_indicator_background_lxx_light</item>
         <item name="emojiTabHighlightColor">@color/highlight_color_lxx_light</item>
+        <item name="keyIconTint">@color/key_functional_text_color_lxx_light</item>
         <item name="inputViewStyle">@style/InputView.LXX</item>
         <item name="keyboardStyle">@style/Keyboard.LXX_Light</item>
         <item name="keyboardViewStyle">@style/KeyboardView.LXX_Light</item>
@@ -45,9 +46,9 @@
         parent="KeyboardView.LXX"
     >
         <item name="android:background">@drawable/keyboard_background_lxx_light</item>
-        <item name="keyBackground">@drawable/btn_keyboard_key_lxx_light</item>
-        <item name="functionalKeyBackground">@drawable/btn_keyboard_key_functional_lxx_light</item>
-        <item name="spacebarBackground">@drawable/btn_keyboard_spacebar_lxx_light</item>
+        <item name="keyBackground">@drawable/btn_keyboard_key_gboard_light</item>
+        <item name="functionalKeyBackground">@drawable/btn_keyboard_key_functional_gboard_light</item>
+        <item name="spacebarBackground">@drawable/btn_keyboard_spacebar_gboard_light</item>
         <item name="keyTextColor">@color/key_text_color_lxx_light</item>
         <item name="keyTextInactivatedColor">@color/key_text_inactive_color_lxx_light</item>
         <item name="functionalTextColor">@color/key_functional_text_color_lxx_light</item>

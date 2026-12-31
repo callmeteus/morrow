@@ -23,6 +23,7 @@
         <!-- gti.dev: Gboard slate palette instead of the legacy teal/green AOSP dark theme. -->
         <item name="emojiTabBarBackground">@color/emoji_tab_page_indicator_background_gboard_dark</item>
         <item name="emojiTabHighlightColor">@color/highlight_color_gboard_dark</item>
+        <item name="keyIconTint">@color/key_text_color_gboard_dark</item>
         <item name="inputViewStyle">@style/InputView.LXX</item>
         <item name="keyboardStyle">@style/Keyboard.LXX_Dark</item>
         <item name="keyboardViewStyle">@style/KeyboardView.LXX_Dark</item>

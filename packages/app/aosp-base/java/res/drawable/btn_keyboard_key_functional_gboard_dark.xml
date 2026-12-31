@@ -16,13 +16,13 @@
     <item android:state_pressed="true">
         <shape>
             <solid android:color="#FF5D5A70" />
-            <corners android:radius="8dp" />
+            <corners android:radius="@dimen/keyboard_key_corner_radius_you" />
         </shape>
     </item>
     <item>
         <shape>
             <solid android:color="#FF484558" />
-            <corners android:radius="8dp" />
+            <corners android:radius="@dimen/keyboard_key_corner_radius_you" />
         </shape>
     </item>
 </selector>

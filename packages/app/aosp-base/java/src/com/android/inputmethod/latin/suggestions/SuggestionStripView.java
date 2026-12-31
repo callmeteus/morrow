@@ -48,6 +48,7 @@ import com.android.inputmethod.accessibility.AccessibilityUtils;
 import com.android.inputmethod.keyboard.Keyboard;
 import com.android.inputmethod.keyboard.MainKeyboardView;
 import com.android.inputmethod.keyboard.MoreKeysPanel;
+import com.android.inputmethod.keyboard.emoji.ActionBarHighlight;
 import com.android.inputmethod.latin.AudioAndHapticFeedbackManager;
 import com.android.inputmethod.latin.R;
 import com.android.inputmethod.latin.SuggestedWords;
@@ -278,8 +279,9 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         mVoiceKey.setBackground(mVoiceCircle);
         mVoiceKey.setImageDrawable(iconVoice);
         mVoiceKey.setOnClickListener(this);
-        // gti.dev: Gboard uses a neutral light color for idle toolbar icons.
-        final ColorStateList toolbarTint = ColorStateList.valueOf(0xFFE8EAED);
+        // gti.dev: idle toolbar icons use the color of the key labels, on every theme.
+        final ColorStateList toolbarTint = ColorStateList.valueOf(
+                ActionBarHighlight.getTextColor(context));
         for (final ImageButton key : new ImageButton[] {
                 mVoiceKey, mMoreKey, mSettingsKey, mTranslateKey, mClipboardKey }) {
             key.setImageTintList(toolbarTint);

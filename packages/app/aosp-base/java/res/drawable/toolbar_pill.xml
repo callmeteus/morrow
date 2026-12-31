@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- gti.dev: rounded button behind each toolbar shortcut, 32dp tall. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="3dp"
+    android:insetTop="6dp"
+    android:insetRight="3dp"
+    android:insetBottom="9dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/toolbar_pill" />
+        <corners android:radius="12dp" />
+    </shape>
+</inset>

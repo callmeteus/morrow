@@ -26,8 +26,8 @@
 
     <!-- Preferable keyboard height in absolute scale: 1.285in -->
     <!-- This config_default_keyboard_height value should match with keyboard-heights.xml -->
-    <!-- gti.dev: calibrated against the Gboard reference in docked mode (112px keys, 27px gaps). -->
-    <dimen name="config_default_keyboard_height">203dp</dimen>
+    <!-- gti.dev: measured on Gboard at 1080 px, 440 dpi: 112 px keys, 27 px between rows, 26 px below. -->
+    <dimen name="config_default_keyboard_height">206dp</dimen>
     <fraction name="config_max_keyboard_height">46%p</fraction>
     <!-- gti.dev: lowered from -61.8%p so the 200dp default is not clamped up to 667px. -->
     <fraction name="config_min_keyboard_height">-45%p</fraction>
@@ -39,12 +39,12 @@
     <dimen name="config_more_keys_keyboard_key_horizontal_padding">8dp</dimen>
 
     <fraction name="config_keyboard_top_padding_holo">2.335%p</fraction>
-    <!-- gti.dev: gaps measured against the Gboard reference (27px vertical, 12px horizontal). -->
-    <fraction name="config_keyboard_bottom_padding_holo">2.0%p</fraction>
-    <fraction name="config_key_vertical_gap_you">5.6%p</fraction>
-    <fraction name="config_key_horizontal_gap_you">1.4%p</fraction>
-    <fraction name="config_key_vertical_gap_holo">6.127%p</fraction>
-    <fraction name="config_key_horizontal_gap_holo">1.0%p</fraction>
+    <!-- gti.dev: fractions of the height and width above that give 27 px between rows and 12 px between keys. -->
+    <fraction name="config_keyboard_bottom_padding_holo">4.6%p</fraction>
+    <fraction name="config_key_vertical_gap_you">4.77%p</fraction>
+    <fraction name="config_key_horizontal_gap_you">1.2%p</fraction>
+    <fraction name="config_key_vertical_gap_holo">4.77%p</fraction>
+    <fraction name="config_key_horizontal_gap_holo">1.2%p</fraction>
     <!-- config_more_keys_keyboard_key_height x -0.5 -->
     <dimen name="config_more_keys_keyboard_vertical_correction_holo">-26.4dp</dimen>
     <dimen name="config_key_preview_offset_holo">8.0dp</dimen>
@@ -80,7 +80,7 @@
     <fraction name="config_key_letter_ratio_5row">55%</fraction>
     <fraction name="config_key_shifted_letter_hint_ratio_5row">41%</fraction>
 
-    <dimen name="config_suggestions_strip_height">40dp</dimen>
+    <dimen name="config_suggestions_strip_height">47dp</dimen>
     <dimen name="config_suggestions_strip_horizontal_margin">36dp</dimen>
     <dimen name="config_suggestions_strip_edge_key_width">36dp</dimen>
     <dimen name="config_more_suggestions_row_height">40dp</dimen>
@@ -103,7 +103,8 @@
     <!-- gti.dev: 33% => 4 rows, matching the main keyboard and the other density buckets. -->
     <fraction name="config_emoji_keyboard_row_height">33%p</fraction>
     <fraction name="config_emoji_keyboard_key_letter_size">72%p</fraction>
-    <integer name="config_emoji_keyboard_max_page_key_count">32</integer>
+    <!-- 8 columns by the 3 rows that fit; a higher count hides the extra row. -->
+    <integer name="config_emoji_keyboard_max_page_key_count">24</integer>
 
     <!-- Key codes of hardware keys that can be used to toggle the Emoji layout.
          Each array defines a comma-separated tuple containing:

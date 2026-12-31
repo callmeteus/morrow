@@ -87,6 +87,9 @@
             android:layout_width="0dip"
             android:layout_weight="1"
             android:layout_height="fill_parent"
+            android:background="@drawable/toolbar_pill"
+            android:paddingTop="6dp"
+            android:paddingBottom="9dp"
             android:src="@drawable/ic_grid"
             android:contentDescription="@string/spoken_description_more_features"
             style="?attr/suggestionWordStyle" />
@@ -95,6 +98,9 @@
             android:layout_width="0dip"
             android:layout_weight="1"
             android:layout_height="fill_parent"
+            android:background="@drawable/toolbar_pill"
+            android:paddingTop="6dp"
+            android:paddingBottom="9dp"
             android:src="@drawable/ic_settings"
             android:contentDescription="@string/spoken_description_settings"
             style="?attr/suggestionWordStyle" />
@@ -103,6 +109,9 @@
             android:layout_width="0dip"
             android:layout_weight="1"
             android:layout_height="fill_parent"
+            android:background="@drawable/toolbar_pill"
+            android:paddingTop="6dp"
+            android:paddingBottom="9dp"
             android:src="@drawable/ic_translate"
             android:contentDescription="@string/spoken_description_translate"
             style="?attr/suggestionWordStyle" />
@@ -111,6 +120,9 @@
             android:layout_width="0dip"
             android:layout_weight="1"
             android:layout_height="fill_parent"
+            android:background="@drawable/toolbar_pill"
+            android:paddingTop="6dp"
+            android:paddingBottom="9dp"
             android:src="@drawable/ic_clipboard"
             android:contentDescription="@string/spoken_description_clipboard"
             style="?attr/suggestionWordStyle" />

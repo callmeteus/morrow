@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- gti.dev: slightly lighter than the keyboard on every theme. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.26" android:color="?attr/keyIconTint" android:state_pressed="true" />
+    <item android:alpha="0.12" android:color="?attr/keyIconTint" />
+</selector>

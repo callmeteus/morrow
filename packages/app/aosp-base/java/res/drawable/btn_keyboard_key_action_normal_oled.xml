@@ -5,5 +5,5 @@
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <solid android:color="@color/key_action_background_oled"/>
-    <corners android:radius="@dimen/keyboard_key_corner_radius_you" />
+    <corners android:radius="@dimen/keyboard_key_action_corner_radius_you" />
 </shape>

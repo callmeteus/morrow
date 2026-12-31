@@ -212,28 +212,14 @@
         </default>
     </switch>
     <!-- Enter key style -->
-    <switch>
-        <!-- gti.dev: LXXDark now uses Gboard-style action keys too. -->
-        <case latin:keyboardTheme="ICS|KLP|You|OLED|LXXDark">
-            <key-style
-                latin:styleName="defaultEnterKeyStyle"
-                latin:keySpec="!icon/enter_key|!code/key_enter"
-                latin:keyLabelFlags="preserveCase|autoXScale|followKeyLabelRatio|followFunctionalTextColor"
-                latin:keyActionFlags="noKeyPreview"
-                latin:backgroundType="action"
-                latin:parentStyle="navigateMoreKeysStyle" />
-        </case>
-        <!-- keyboardTheme="LXXLight|LXXDark" -->
-        <default>
-            <key-style
-                latin:styleName="defaultEnterKeyStyle"
-                latin:keySpec="!icon/enter_key|!code/key_enter"
-                latin:keyLabelFlags="preserveCase|autoXScale|followKeyLabelRatio|followFunctionalTextColor|keepBackgroundAspectRatio"
-                latin:keyActionFlags="noKeyPreview"
-                latin:backgroundType="action"
-                latin:parentStyle="navigateMoreKeysStyle" />
-        </default>
-    </switch>
+    <!-- gti.dev: every theme uses Gboard-style action keys. -->
+    <key-style
+        latin:styleName="defaultEnterKeyStyle"
+        latin:keySpec="!icon/enter_key|!code/key_enter"
+        latin:keyLabelFlags="preserveCase|autoXScale|followKeyLabelRatio|followFunctionalTextColor"
+        latin:keyActionFlags="noKeyPreview"
+        latin:backgroundType="action"
+        latin:parentStyle="navigateMoreKeysStyle" />
     <include latin:keyboardLayout="@xml/key_styles_actions" />
     <switch>
         <!-- Shift + Enter in textMultiLine field. -->
