@@ -263,6 +263,12 @@ emulator is required.
 - The original Google Gboard and Samsung keyboards remain installed and are
   never modified.
 
+## Extra vocabulary
+
+`packages/app/aosp-base/java/res/raw/extra_words.tsv` holds chat, technology, infrastructure and
+furry fandom words. Typing corrections and swipe both read it, so a new word goes in one line:
+word, frequency (0 to 255) and, when it only makes sense in Portuguese, `pt`.
+
 ## License
 
 Third-party components are vendored under their own licenses:

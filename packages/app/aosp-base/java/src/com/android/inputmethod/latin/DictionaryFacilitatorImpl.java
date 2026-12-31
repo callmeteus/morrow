@@ -80,6 +80,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         DICT_TYPE_TO_CLASS.put(Dictionary.TYPE_USER_HISTORY, UserHistoryDictionary.class);
         DICT_TYPE_TO_CLASS.put(Dictionary.TYPE_USER, UserBinaryDictionary.class);
         DICT_TYPE_TO_CLASS.put(Dictionary.TYPE_CONTACTS, ContactsBinaryDictionary.class);
+        DICT_TYPE_TO_CLASS.put(Dictionary.TYPE_VOCABULARY, VocabularyDictionary.class);
     }
 
     private static final String DICT_FACTORY_METHOD_NAME = "getDictionary";
@@ -289,6 +290,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         // TODO: Make subDictTypesToUse configurable by resource or a static final list.
         final HashSet<String> subDictTypesToUse = new HashSet<>();
         subDictTypesToUse.add(Dictionary.TYPE_USER);
+        subDictTypesToUse.add(Dictionary.TYPE_VOCABULARY);
 
         // Do not use contacts dictionary if we do not have permissions to read contacts.
         final boolean contactsPermissionGranted = PermissionsUtil.checkAllPermissionsGranted(

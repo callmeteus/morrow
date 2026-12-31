@@ -223,6 +223,7 @@ public final class SwipeDecoder {
                 catch (Exception e) { freqs.add(128); }
             }
             r.close();
+            VocabularyDictionary.mergeInto(VocabularyDictionary.load(c), words, freqs);
             if (sRescorer == null) {
                 final SwipeRescorer rescorer = new SwipeRescorer();
                 try (java.io.Reader pairs = new java.io.InputStreamReader(
