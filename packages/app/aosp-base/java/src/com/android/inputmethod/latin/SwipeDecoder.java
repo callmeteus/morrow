@@ -76,13 +76,12 @@ public final class SwipeDecoder {
         sInitAttempted = true;
         try {
             File out = new File(c.getFilesDir(), MODEL_FILE);
-            if (!out.exists() || out.length() < 100000) {
-                try (InputStream in = c.getResources().openRawResource(R.raw.swipe_model);
-                     FileOutputStream fo = new FileOutputStream(out)) {
-                    byte[] buf = new byte[1 << 16];
-                    int n;
-                    while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
-                }
+            // Always written again: an app update can bring a new model of the same size.
+            try (InputStream in = c.getResources().openRawResource(R.raw.swipe_model);
+                 FileOutputStream fo = new FileOutputStream(out)) {
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
             }
             File layout = new File(c.getFilesDir(), "swipe_layout.tsv");
             try (FileOutputStream lfo = new FileOutputStream(layout)) {
@@ -177,11 +176,12 @@ public final class SwipeDecoder {
      * @param yPx Vertical positions
      * @param times Time of each point in milliseconds
      * @param count Number of valid points
-     * @param previousWord Word before the swipe, {@link SwipeRescorer#SENTENCE_START}, or null
+     * @param previousWords Words before the swipe, nearest first, see {@link SwipeRescorer#rank}
+     * @param englishKeyboard True when the active keyboard language is English
      * @return Best words first, empty when nothing can be decoded
      */
     public static String[] decodeGesture(int[] xPx, int[] yPx, long[] times, int count,
-            String previousWord) {
+            String[] previousWords, boolean englishKeyboard) {
         final SwipeLetterArea letters = sLetterArea;
         if (!isReady() || letters == null || count < 2) return new String[0];
         final float[] xs = new float[count];
@@ -201,16 +201,20 @@ public final class SwipeDecoder {
         final SwipeRescorer rescorer = sRescorer;
         if (rescorer == null) return java.util.Arrays.copyOf(words,
                 Math.min(SHOWN_CANDIDATES, words.length));
-        return rescorer.rank(previousWord, words, scores, SHOWN_CANDIDATES);
+        return rescorer.rank(previousWords, englishKeyboard, words, scores,
+                SHOWN_CANDIDATES);
     }
 
-    /** Loads the bundled word<TAB>freq list into the decoder lexicon. */
+    /**
+     * Loads the bundled word, frequency and language lean list into the decoder lexicon.
+     */
     public static synchronized int initWords(Context c) {
         Log.i(TAG, "initWords called, attempted=" + sInitAttempted);
         if (!sInitAttempted) return 0;
         try {
             java.util.ArrayList<String> words = new java.util.ArrayList<>();
             java.util.ArrayList<Integer> freqs = new java.util.ArrayList<>();
+            java.util.ArrayList<Integer> leans = new java.util.ArrayList<>();
             java.io.BufferedReader r = new java.io.BufferedReader(
                     new java.io.InputStreamReader(c.getResources().openRawResource(R.raw.swipe_words),
                             java.nio.charset.StandardCharsets.UTF_8));
@@ -219,13 +223,18 @@ public final class SwipeDecoder {
                 int tab = line.indexOf('\t');
                 if (tab <= 0) continue;
                 words.add(line.substring(0, tab));
-                try { freqs.add(Integer.parseInt(line.substring(tab + 1).trim())); }
+                final int second = line.indexOf('\t', tab + 1);
+                final int end = second < 0 ? line.length() : second;
+                try { freqs.add(Integer.parseInt(line.substring(tab + 1, end).trim())); }
                 catch (Exception e) { freqs.add(128); }
+                leans.add(second < 0 ? 0 : Integer.parseInt(line.substring(second + 1).trim()));
             }
             r.close();
-            VocabularyDictionary.mergeInto(VocabularyDictionary.load(c), words, freqs);
+            final java.util.List<VocabularyDictionary.Entry> vocabulary =
+                    VocabularyDictionary.load(c);
             if (sRescorer == null) {
-                final SwipeRescorer rescorer = new SwipeRescorer();
+                final SwipeRescorer rescorer = new SwipeRescorer(
+                        VocabularyDictionary.languageOf(vocabulary, words, leans));
                 try (java.io.Reader pairs = new java.io.InputStreamReader(
                         c.getResources().openRawResource(R.raw.swipe_pairs),
                         java.nio.charset.StandardCharsets.UTF_8)) {
@@ -233,6 +242,7 @@ public final class SwipeDecoder {
                 }
                 sRescorer = rescorer;
             }
+            VocabularyDictionary.mergeInto(vocabulary, words, freqs);
             // gti.dev: add the words the user typed repeatedly so the swipe
             // decoder recognises them as first-class entries, not just a score
             // boost on whatever the main dictionary returned.

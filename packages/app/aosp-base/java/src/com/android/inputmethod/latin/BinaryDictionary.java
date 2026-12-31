@@ -265,12 +265,19 @@ public final class BinaryDictionary extends Dictionary {
     }
 
     /**
-     * gti.dev: the word the swipe decoder uses as context.
+     * gti.dev: the words the swipe decoder uses as context, nearest first.
      */
-    private static String previousWordOf(final NgramContext ngramContext) {
-        if (ngramContext.isBeginningOfSentenceContext()) return SwipeRescorer.SENTENCE_START;
-        final CharSequence word = ngramContext.getNthPrevWord(1);
-        return word == null ? null : word.toString();
+    private static String[] previousWordsOf(final NgramContext ngramContext) {
+        if (ngramContext.isBeginningOfSentenceContext()) {
+            return new String[] { SwipeRescorer.SENTENCE_START };
+        }
+        final ArrayList<String> words = new ArrayList<>();
+        for (int n = 1; n <= SwipeLanguage.CONTEXT_WORDS; ++n) {
+            final CharSequence word = ngramContext.getNthPrevWord(n);
+            if (word == null || word.length() == 0) break;
+            words.add(word.toString());
+        }
+        return words.toArray(new String[0]);
     }
 
     @Override
@@ -299,7 +306,8 @@ public final class BinaryDictionary extends Dictionary {
                 for (int i = 0; i < n; ++i) timesLong[i] = timesInt[i];
                 String[] decoded = SwipeDecoder.decodeGesture(
                         inputPointers.getXCoordinates(), inputPointers.getYCoordinates(),
-                        timesLong, n, previousWordOf(ngramContext));
+                        timesLong, n, previousWordsOf(ngramContext),
+                        mLocale != null && "en".equals(mLocale.getLanguage()));
                 // gti.dev: record the raw trace and the model's candidates for training.
                 final UsageLog usageLog = UsageLog.get();
                 if (usageLog != null) {

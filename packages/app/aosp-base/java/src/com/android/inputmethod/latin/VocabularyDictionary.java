@@ -33,6 +33,10 @@ import javax.annotation.Nullable;
 public class VocabularyDictionary extends ExpandableBinaryDictionary {
     private static final String TAG = "VocabularyDictionary";
     private static final String NAME = "vocabulary";
+    /**
+     * Lean of a word that only exists in Portuguese, in hundredths of a nat.
+     */
+    private static final int PORTUGUESE_LEAN = -999;
 
     /**
      * One line of the vocabulary file.
@@ -122,6 +126,36 @@ public class VocabularyDictionary extends ExpandableBinaryDictionary {
             out.add(new Entry(f[0], Integer.parseInt(f[1]), f.length > 2 ? f[2] : null));
         }
         return out;
+    }
+
+    /**
+     * Builds the language of every swipe word. Vocabulary words fit both languages unless their
+     * line says Portuguese, so "deploy" costs nothing in a Portuguese sentence.
+     *
+     * @param entries Vocabulary, which wins over the list
+     * @param words Swipe words
+     * @param leans Lean of each swipe word, see {@link SwipeLanguage}
+     * @return The language of all words
+     */
+    static SwipeLanguage languageOf(final List<Entry> entries, final List<String> words,
+            final List<Integer> leans) {
+        final SwipeLanguage language = new SwipeLanguage();
+        final Map<String, Integer> ours = new HashMap<>();
+        for (final Entry entry : entries) {
+            ours.put(entry.mWord.toLowerCase(Locale.ROOT),
+                    entry.mLanguage == null ? 0 : PORTUGUESE_LEAN);
+        }
+        for (int i = 0; i < words.size(); i++) {
+            final String key = words.get(i).toLowerCase(Locale.ROOT);
+            // "crush" is Portuguese slang and an English word: it fits both.
+            if (!ours.containsKey(key)) language.add(key, leans.get(i));
+            else if (leans.get(i) > 0) ours.put(key, 0);
+        }
+        for (final Map.Entry<String, Integer> e : ours.entrySet()) {
+            language.add(e.getKey(), e.getValue());
+        }
+        language.finish();
+        return language;
     }
 
     /**

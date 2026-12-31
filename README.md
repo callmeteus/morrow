@@ -269,14 +269,27 @@ emulator is required.
 furry fandom words. Typing corrections and swipe both read it, so a new word goes in one line:
 word, frequency (0 to 255) and, when it only makes sense in Portuguese, `pt`.
 
+## Swiping in Portuguese and English
+
+`swipe_words.tsv` holds the words of both languages. Its third column says how much more likely a
+word is in English than in Portuguese. `SwipeLanguage` reads the last three words of the sentence and
+favors the language they are in, so "we want to" and "eu tô" both work without switching keyboards.
+
+**English must not get worse.** Before changing the model or the word list, score both languages with
+whole sentences, English included. Checking only words shared by both languages hid a loss once.
+
+The model is trained on about one million real swipes from the FUTO dataset (MIT), plus Portuguese
+words built from pieces of those same real swipes. Steps, in `packages/ai-model/gesture-training/`:
+`prep_big.py`, `stitch.py`, `train_big.py`.
+
 ## License
 
 Third-party components are vendored under their own licenses:
 TinyASR (Apache 2.0), Silero VAD model (MIT), OpenSwipe engine (MIT), and AOSP LatinIME
 (Apache 2.0). See each vendored directory for its license file.
 
-The Portuguese swipe word and word pair lists were counted from the transcripts of
-Common Voice (CC0), and of FLEURS, Multilingual LibriSpeech and BRSpeech (CC BY 4.0).
+The swipe word and word pair lists were counted from the Portuguese and English transcripts
+of Common Voice (CC0), and of FLEURS, Multilingual LibriSpeech and BRSpeech (CC BY 4.0).
 They hold counts only, no sentences. `packages/ai-model/gesture-training/build_swipe_words.py`
 builds them again.
 
