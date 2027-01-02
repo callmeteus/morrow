@@ -24,6 +24,7 @@ public final class VoiceDiagnostics {
     private VoiceDiagnostics() {}
 
     static boolean enabled(Context c) {
+        if (PrivateTyping.isActive() || LocalVoiceInput.startedInPrivate()) return false;
         try {
             Cursor cur = c.getContentResolver().query(
                     Uri.parse("content://dev.gti.gboard.voiceconfig/config"),

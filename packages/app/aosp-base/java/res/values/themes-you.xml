@@ -33,8 +33,10 @@
 
     <style name="KeyboardTheme.You" parent="KeyboardIcons.You">
         <item name="emojiTabBarBackground">@color/keyboard_background_you</item>
-        <item name="emojiTabHighlightColor">@color/keyboard_key_functional_text_color_you</item>
+        <item name="emojiTabHighlightColor">@color/keyboard_key_action_normal_color_you</item>
         <item name="keyIconTint">@color/icon_color_you</item>
+        <item name="actionKeyIconTint">@color/keyboard_key_action_text_color_you</item>
+        <item name="toolbarPillBackground">@drawable/toolbar_pill_you</item>
         <item name="inputViewStyle">@style/InputView.You</item>
         <item name="keyboardStyle">@style/Keyboard.You</item>
         <item name="keyboardViewStyle">@style/KeyboardView.You</item>
@@ -66,6 +68,7 @@
         <item name="keyTextColor">@color/keyboard_key_text_color_you</item>
         <item name="keyTextInactivatedColor">@color/keyboard_key_functional_text_color_you</item>
         <item name="functionalTextColor">@color/keyboard_key_functional_text_color_you</item>
+        <item name="actionTextColor">@color/keyboard_key_action_text_color_you</item>
         <item name="keyHintLetterColor">@color/key_hint_letter_color_you</item>
         <item name="keyHintLabelColor">@color/key_hint_letter_color_you</item>
         <item name="keyShiftedLetterHintInactivatedColor">@color/key_text_inactive_color_lxx_dark</item>

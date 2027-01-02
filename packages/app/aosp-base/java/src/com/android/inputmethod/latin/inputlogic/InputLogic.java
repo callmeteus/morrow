@@ -275,6 +275,26 @@ public final class InputLogic {
     }
 
     /**
+     * Gets the word being written.
+     *
+     * @return The word as typed or swiped, or an empty string when there is none
+     */
+    public String getComposingTypedWord() {
+        return mWordComposer.isComposingWord() ? mWordComposer.getTypedWord() : "";
+    }
+
+    /**
+     * Deletes the word being written, if any, to make room for the emoji picked in its place.
+     */
+    public void discardComposingWord() {
+        if (!mWordComposer.isComposingWord()) return;
+        mConnection.commitText("", 1);
+        resetComposingState(true /* alsoResetLastComposedWord */);
+        // The space before the word is still there, so the emoji must not add another one.
+        mSpaceState = SpaceState.NONE;
+    }
+
+    /**
      * A suggestion was picked from the suggestion strip.
      * @param settingsValues the current values of the settings.
      * @param suggestionInfo the suggestion info.

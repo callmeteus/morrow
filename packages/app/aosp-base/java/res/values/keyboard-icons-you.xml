@@ -13,7 +13,7 @@
         <item name="iconEnterKey">@drawable/sym_keyboard_return</item>
         <item name="iconGoKey">@drawable/sym_keyboard_next</item>
         <item name="iconSearchKey">@drawable/sym_keyboard_search</item>
-        <item name="iconSendKey">@drawable/sym_keyboard_send</item>
+        <item name="iconSendKey">@drawable/sym_keyboard_send_action</item>
         <item name="iconNextKey">@drawable/sym_keyboard_next</item>
         <item name="iconDoneKey">@drawable/sym_keyboard_done</item>
         <item name="iconPreviousKey">@drawable/sym_keyboard_previous</item>

@@ -118,6 +118,7 @@ morrow/
 │       ├── tinyasr-jni/              # JNI bridge shared by both apps
 │       ├── models/                   # speech models (~39 MB, gitignored)
 │       ├── openswipe-engine/         # vendored swipe engine (MIT)
+│       ├── emoji-words/              # words that suggest emojis, and the script that builds the list
 │       ├── gesture-training/         # swipe model training data and scripts
 │       ├── swipe_model.bin           # trained neural swipe model (~2 MB)
 │       └── fetch-model.sh            # downloads the speech models

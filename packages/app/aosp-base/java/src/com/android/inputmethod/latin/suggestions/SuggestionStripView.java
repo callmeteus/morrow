@@ -30,6 +30,7 @@ import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.GestureDetector;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -41,7 +42,9 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.inputmethod.InlineSuggestion;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.RelativeLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.android.inputmethod.accessibility.AccessibilityUtils;
@@ -78,7 +81,18 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         public void toggleFloatingKeyboard();
         public void pickClipboardSuggestion(ClipboardSuggestion suggestion,
                 ClipboardSuggestion.Match match);
+
+        /**
+         * Writes an emoji in place of the word being typed, or after the finished one.
+         *
+         * @param emoji Emoji picked by the user
+         */
+        public void pickEmojiSuggestion(String emoji);
     }
+
+    private static final float EMOJI_SUGGESTION_TEXT_SIZE_IN_DIP = 20.0f;
+    private static final float EMOJI_SUGGESTION_WIDTH_IN_DIP = 40.0f;
+    private final int mEmojiSuggestionWidth;
 
     static final boolean DBG = DebugFlags.DEBUG_ENABLED;
     private static final float DEBUG_INFO_TEXT_SIZE_IN_DIP = 6.0f;
@@ -110,6 +124,8 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
     private static final String SENSITIVE_CLIPBOARD_LABEL = "\u2022\u2022\u2022\u2022\u2022\u2022";
 
     private final ViewGroup mSuggestionsStrip;
+    // Stays on screen over the toolbar and the suggestions while the app asks for incognito typing.
+    private final ImageView mIncognitoIcon;
     // gti.dev: the icon-only toolbar shown when no word is being composed (Gboard style).
     private final View mToolbar;
     private boolean mShowWordSuggestions = false;
@@ -228,6 +244,11 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
 
         mSuggestionsStrip = (ViewGroup)findViewById(R.id.suggestions_strip);
         mToolbar = findViewById(R.id.suggestions_strip_toolbar);
+        mEmojiSuggestionWidth = Math.round(
+                EMOJI_SUGGESTION_WIDTH_IN_DIP * getResources().getDisplayMetrics().density);
+        mIncognitoIcon = findViewById(R.id.suggestions_strip_incognito);
+        mIncognitoIcon.setImageTintList(
+                ColorStateList.valueOf(ActionBarHighlight.getOnAccentColor(context)));
         mVoiceKey = (ImageButton)findViewById(R.id.suggestions_strip_voice_key);
         mMoreKey = (ImageButton)findViewById(R.id.suggestions_strip_more_key);
         mSettingsKey = (ImageButton)findViewById(R.id.suggestions_strip_settings_key);
@@ -422,6 +443,15 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         refreshStripVisibility();
     }
 
+    /**
+     * Shows or hides the incognito indicator at the start of the strip.
+     *
+     * @param incognito true when the app asked the keyboard not to learn from this field
+     */
+    public void setIncognito(final boolean incognito) {
+        mIncognitoIcon.setVisibility(incognito ? VISIBLE : GONE);
+    }
+
     private void refreshStripVisibility() {
         // The dictation status bar owns the strip while it is on screen.
         if (mStripVisibilityGroup.isShowingImportantNoticeStrip()) {
@@ -439,13 +469,39 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         }
     }
 
-    public void setSuggestions(final SuggestedWords suggestedWords, final boolean isRtlLanguage) {
+    /**
+     * Shows the suggested words, followed by the emojis that match the current word.
+     *
+     * @param suggestedWords Words to offer
+     * @param emojis Emojis to offer, best first; the ones the phone cannot draw are left out
+     * @param isRtlLanguage true when the language is written from right to left
+     */
+    public void setSuggestions(final SuggestedWords suggestedWords, final List<String> emojis,
+            final boolean isRtlLanguage) {
         clear();
         mStripVisibilityGroup.setLayoutDirection(isRtlLanguage);
         mSuggestedWords = suggestedWords;
         mStartIndexOfMoreSuggestions = mLayoutHelper.layoutAndReturnStartIndexOfMoreSuggestions(
-                getContext(), mSuggestedWords, mSuggestionsStrip, this);
+                getContext(), mSuggestedWords, mSuggestionsStrip, this,
+                emojis.size() * mEmojiSuggestionWidth);
+        for (final String emoji : emojis) {
+            addEmojiSuggestion(emoji);
+        }
         refreshStripVisibility();
+    }
+
+    private void addEmojiSuggestion(final String emoji) {
+        final TextView view = new TextView(getContext());
+        if (!view.getPaint().hasGlyph(emoji)) return;
+        view.setText(emoji);
+        view.setTextSize(EMOJI_SUGGESTION_TEXT_SIZE_IN_DIP);
+        // Emojis that are plain symbols in some fonts take the color of the text.
+        view.setTextColor(getToolKeyTintList());
+        view.setGravity(Gravity.CENTER);
+        view.setTag(emoji);
+        view.setOnClickListener(this);
+        mSuggestionsStrip.addView(view, new LinearLayout.LayoutParams(
+                mEmojiSuggestionWidth, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     @Nullable
@@ -740,6 +796,10 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         if (view.getTag() instanceof ClipboardSuggestion.Match && mClipboardSuggestion != null) {
             mListener.pickClipboardSuggestion(mClipboardSuggestion,
                     (ClipboardSuggestion.Match) view.getTag());
+            return;
+        }
+        if (view.getTag() instanceof String) {
+            mListener.pickEmojiSuggestion((String) view.getTag());
             return;
         }
         if (view == mTranslateKey) {

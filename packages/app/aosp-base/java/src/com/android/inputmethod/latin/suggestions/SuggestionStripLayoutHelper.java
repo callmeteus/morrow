@@ -312,13 +312,15 @@ final class SuggestionStripLayoutHelper {
      * @param suggestedWords suggestions to be shown in the suggestions strip.
      * @param stripView the suggestions strip view.
      * @param placerView the view where the debug info will be placed.
+     * @param reservedWidth pixels of the strip taken by other views, such as the emojis.
      * @return the start index of more suggestions.
      */
     public int layoutAndReturnStartIndexOfMoreSuggestions(
             final Context context,
             final SuggestedWords suggestedWords,
             final ViewGroup stripView,
-            final ViewGroup placerView) {
+            final ViewGroup placerView,
+            final int reservedWidth) {
         if (suggestedWords.isPunctuationSuggestions()) {
             return layoutPunctuationsAndReturnStartIndexOfMoreSuggestions(
                     (PunctuationSuggestions)suggestedWords, stripView);
@@ -329,7 +331,7 @@ final class SuggestionStripLayoutHelper {
         final int startIndexOfMoreSuggestions = setupWordViewsAndReturnStartIndexOfMoreSuggestions(
                 suggestedWords, mSuggestionsCountInStrip);
         final TextView centerWordView = mWordViews.get(mCenterPositionInStrip);
-        final int stripWidth = stripView.getWidth();
+        final int stripWidth = stripView.getWidth() - reservedWidth;
         final int centerWidth = getSuggestionWidth(mCenterPositionInStrip, stripWidth);
         if (wordCountToShow == 1 || getTextScaleX(centerWordView.getText(), centerWidth,
                 centerWordView.getPaint()) < MIN_TEXT_XSCALE) {

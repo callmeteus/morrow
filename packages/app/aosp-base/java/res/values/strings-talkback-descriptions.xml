@@ -68,6 +68,8 @@
     <string name="spoken_description_more_features">More features</string>
     <string name="spoken_description_translate">Translate</string>
     <string name="spoken_description_clipboard">Clipboard</string>
+    <!-- Spoken description of the icon shown while the keyboard does not learn from what is typed. -->
+    <string name="spoken_description_incognito">Incognito mode: what you type is not saved</string>
     <string name="spoken_description_back">Back</string>
     <!-- Spoken description for the "Emoji" keyboard key. -->
     <string name="spoken_description_emoji">Emoji</string>

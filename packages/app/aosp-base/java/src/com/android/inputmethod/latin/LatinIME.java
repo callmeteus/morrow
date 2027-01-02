@@ -626,6 +626,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         CollectorHooks.init();
         UsageLog.init(this);
         UserLexicon.init(this);
+        EmojiSuggestions.init(this);
         // gti.dev: when a typed word becomes frequent, refresh the swipe lexicon
         // off the UI thread so committing a word never stalls typing.
         UserLexicon.setOnWordBecameFrequent(() ->
@@ -977,6 +978,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInput(editorInfo, restarting);
+        PrivateTyping.onStartInput(editorInfo);
 
         // If the primary hint language does not match the current subtype language, then try
         // to switch to the primary hint language.
@@ -1142,6 +1144,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             // Space state must be updated before calling updateShiftState
             switcher.requestUpdatingShiftState(getCurrentAutoCapsState(),
                     getCurrentRecapitalizeState());
+        }
+        if (hasSuggestionStripView()) {
+            mSuggestionStripView.setIncognito(PrivateTyping.isIncognito(editorInfo.imeOptions));
         }
         // This will set the punctuation suggestions if next word suggestion is off;
         // otherwise it will clear the suggestion strip.
@@ -1541,9 +1546,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     @Override
+    public void pickEmojiSuggestion(final String emoji) {
+        CollectorHooks.onFieldChanged();
+        mInputLogic.discardComposingWord();
+        onTextInput(emoji);
+    }
+
+    @Override
     public void onClipboardSuggestionChanged(@Nullable final ClipboardSuggestion suggestion) {
         // gti.dev: record new clipboard content into the local history.
-        if (suggestion != null && mClipboardHistory != null) {
+        if (suggestion != null && mClipboardHistory != null && !PrivateTyping.isActive()) {
             for (final ClipboardSuggestion.Match match : suggestion.getMatches()) {
                 mClipboardHistory.add(match.getText());
             }
@@ -1970,7 +1982,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         mSuggestionStripView.setVoiceInputActive(false);
                         mSuggestionStripView.setVoiceInputStatus(null);
                     }
-                    final UsageLog log = UsageLog.get();
+                    final UsageLog log = LocalVoiceInput.startedInPrivate() ? null : UsageLog.get();
                     if (log != null && !out.isEmpty()) {
                         final String backend = VoiceBackend.isExternalEnabled(LatinIME.this)
                                 ? "external" : "local";
@@ -2268,8 +2280,23 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 // We should clear the contextual strip if there is no suggestion from dictionaries.
                 || noSuggestionsFromDictionaries) {
             mSuggestionStripView.setSuggestions(suggestedWords,
+                    getEmojiSuggestions(suggestedWords),
                     mRichImm.getCurrentSubtype().isRtlSubtype());
         }
+    }
+
+    // The word being written, or the one just finished with a space.
+    private List<String> getEmojiSuggestions(final SuggestedWords suggestedWords) {
+        // A swipe shows its suggestions before its word reaches the editor.
+        if (!suggestedWords.isEmpty()
+                && (suggestedWords.mInputStyle == SuggestedWords.INPUT_STYLE_UPDATE_BATCH
+                || suggestedWords.mInputStyle == SuggestedWords.INPUT_STYLE_TAIL_BATCH)) {
+            return EmojiSuggestions.find(suggestedWords.getWord(0));
+        }
+        final String composing = mInputLogic.getComposingTypedWord();
+        return EmojiSuggestions.find(!composing.isEmpty() ? composing
+                : EmojiSuggestions.finishedWord(mInputLogic.mConnection.getTextBeforeCursor(
+                        BinaryDictionary.DICTIONARY_MAX_WORD_LENGTH, 0)));
     }
 
     // TODO[IL]: Move this out of LatinIME.

@@ -64,8 +64,13 @@ public final class UsageLog {
         }
     }
 
+    /**
+     * Returns the log of what is typed.
+     *
+     * @return The log, or null before {@link #init} and in private fields, where nothing is logged
+     */
     public static UsageLog get() {
-        return sInstance;
+        return PrivateTyping.isActive() ? null : sInstance;
     }
 
     /** Opt-out is honoured from the setup app's config provider, with a local fallback. */

@@ -100,8 +100,21 @@ public final class LocalVoiceInput {
         }
     }
 
+    // The transcript can arrive after the focus moved, so remember where the dictation began.
+    private static volatile boolean sStartedInPrivate;
+
+    /**
+     * Tells whether the last dictation began in a private field.
+     *
+     * @return true when its audio and text must not be kept or sent
+     */
+    static boolean startedInPrivate() {
+        return sStartedInPrivate;
+    }
+
     /** Starts recording from the mic and emits a partial transcript every 2.5s. */
     public static void start(final Context c, final Listener l) {
+        if (!recording) sStartedInPrivate = PrivateTyping.isActive();
         Log.i(TAG, "start() ctx=" + ctx);
         // gti.dev: recover from any state left stuck by a previous failed run.
         // Without this, a failed dictation leaves recording/stopRequested set and
@@ -310,11 +323,13 @@ public final class LocalVoiceInput {
                 // cleaned transcript is the "corrected" stage. Report the
                 // raw -> corrected pair even when the distance is zero, so the
                 // dataset records that no cleanup was needed.
-                CollectorHooks.onAsrWord(s, clean, editDistance(s, clean), -1, voiceId);
-                CollectorClient.uploadVoice(
-                        voiceId,
-                        pcm, s, clean, clean, inferMs[0], lastPeakRms, lastDurationMs,
-                        MODEL_NAME, "pt", CollectorHooks.sessionId());
+                if (!sStartedInPrivate) {
+                    CollectorHooks.onAsrWord(s, clean, editDistance(s, clean), -1, voiceId);
+                    CollectorClient.uploadVoice(
+                            voiceId,
+                            pcm, s, clean, clean, inferMs[0], lastPeakRms, lastDurationMs,
+                            MODEL_NAME, "pt", CollectorHooks.sessionId());
+                }
                 l.onFinal(s, inferMs[0]);
             }
         }.execute();

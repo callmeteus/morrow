@@ -23,7 +23,8 @@ public final class ActionBarHighlight {
     private static final int[] TABS = {
             R.id.emoji_keyboard_emoji, R.id.emoji_keyboard_gif, R.id.emoji_keyboard_kaomoji
     };
-    private static final double LIGHT_LUMINANCE = 0.5;
+    // Above this luminance black has more contrast than white.
+    private static final double LIGHT_LUMINANCE = 0.18;
 
     private ActionBarHighlight() {}
 
@@ -37,8 +38,7 @@ public final class ActionBarHighlight {
         if (bar == null) return;
         final int textColor = getTextColor(bar.getContext());
         final int accentColor = getThemeColor(bar.getContext(), R.attr.emojiTabHighlightColor);
-        final int onAccentColor = ColorUtils.calculateLuminance(accentColor) > LIGHT_LUMINANCE
-                ? Color.BLACK : Color.WHITE;
+        final int onAccentColor = getOnAccentColor(bar.getContext());
         setColor(bar.findViewById(R.id.emoji_keyboard_alphabet_left), textColor);
         setColor(bar.findViewById(R.id.emoji_keyboard_delete), textColor);
         for (final int id : TABS) {
@@ -67,6 +67,18 @@ public final class ActionBarHighlight {
         final int color = a.getColor(0, Color.WHITE);
         a.recycle();
         return color;
+    }
+
+    /**
+     * Picks the color for an icon or text drawn over the highlight color of the theme.
+     *
+     * @param context context with the keyboard theme applied
+     * @return black over a light highlight, white over a dark one
+     */
+    public static int getOnAccentColor(final Context context) {
+        final int accentColor = getThemeColor(context, R.attr.emojiTabHighlightColor);
+        return ColorUtils.calculateLuminance(accentColor) > LIGHT_LUMINANCE
+                ? Color.BLACK : Color.WHITE;
     }
 
     private static int getThemeColor(final Context context, final int attr) {

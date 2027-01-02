@@ -30,6 +30,7 @@ public final class SwipeDiagnostics {
     }
 
     public static boolean isEnabled(Context c) {
+        if (PrivateTyping.isActive()) return false;
         // Read the opt-in toggle from the setup app via its content provider.
         try {
             android.database.Cursor cur = c.getContentResolver().query(

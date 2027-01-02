@@ -63,7 +63,7 @@ public final class CollectorClient {
 
     private static boolean enabled() {
         // Debug-only collection; release builds must not upload keyboard data.
-        return BuildConfig.DEBUG && appContext != null;
+        return BuildConfig.DEBUG && appContext != null && !PrivateTyping.isActive();
     }
 
     private static Config enabledConfig() {

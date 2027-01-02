@@ -156,6 +156,7 @@ public class Key implements Comparable<Key> {
     public static final int BACKGROUND_TYPE_STICKY_ON = 4;
     public static final int BACKGROUND_TYPE_ACTION = 5;
     public static final int BACKGROUND_TYPE_SPACEBAR = 6;
+    public static final int BACKGROUND_TYPE_LAYOUT_SWITCH = 7;
 
     private final int mActionFlags;
     private static final int ACTION_FLAGS_IS_REPEATABLE = 0x01;
@@ -594,6 +595,7 @@ public class Key implements Comparable<Key> {
         case BACKGROUND_TYPE_STICKY_ON: return "stickyOn";
         case BACKGROUND_TYPE_ACTION: return "action";
         case BACKGROUND_TYPE_SPACEBAR: return "spacebar";
+        case BACKGROUND_TYPE_LAYOUT_SWITCH: return "layoutSwitch";
         default: return null;
         }
     }
@@ -702,7 +704,10 @@ public class Key implements Comparable<Key> {
 
     public final int selectTextColor(final KeyDrawParams params) {
         if ((mLabelFlags & LABEL_FLAGS_FOLLOW_FUNCTIONAL_TEXT_COLOR) != 0) {
-            return params.mFunctionalTextColor;
+            final boolean hasActionBackground = mBackgroundType == BACKGROUND_TYPE_ACTION
+                    || mBackgroundType == BACKGROUND_TYPE_LAYOUT_SWITCH;
+            return hasActionBackground && params.mActionTextColor != 0
+                    ? params.mActionTextColor : params.mFunctionalTextColor;
         }
         return isShiftedLetterActivated() ? params.mTextInactivatedColor : params.mTextColor;
     }
@@ -1017,6 +1022,8 @@ public class Key implements Comparable<Key> {
             new KeyBackgroundState(android.R.attr.state_active),
             // 6: BACKGROUND_TYPE_SPACEBAR
             new KeyBackgroundState(),
+            // 7: BACKGROUND_TYPE_LAYOUT_SWITCH
+            new KeyBackgroundState(android.R.attr.state_active, android.R.attr.state_checkable),
         };
     }
 

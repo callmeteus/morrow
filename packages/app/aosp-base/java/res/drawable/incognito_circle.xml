@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- gti.dev: 32dp circle behind the incognito icon, centered on the toolbar buttons. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="8dp"
+    android:insetTop="6dp"
+    android:insetRight="6dp"
+    android:insetBottom="9dp">
+    <shape android:shape="oval">
+        <solid android:color="?attr/emojiTabHighlightColor" />
+    </shape>
+</inset>

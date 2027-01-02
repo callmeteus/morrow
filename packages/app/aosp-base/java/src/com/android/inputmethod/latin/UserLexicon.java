@@ -54,7 +54,7 @@ public final class UserLexicon {
 
     /** Remember that the user replaced "wrong" with "right". */
     public synchronized void noteCorrection(String wrong, String right) {
-        if (wrong == null || right == null) return;
+        if (PrivateTyping.isActive() || wrong == null || right == null) return;
         final String w = fold(wrong);
         final String r = fold(right);
         if (w.isEmpty() || r.isEmpty() || w.equals(r)) return;
@@ -92,7 +92,7 @@ public final class UserLexicon {
      * @param word Word the user undid
      */
     public synchronized void forgetUse(String word) {
-        if (word == null) return;
+        if (PrivateTyping.isActive() || word == null) return;
         final String w = fold(word);
         final Integer count = mCounts.get(w);
         if (count == null) return;
@@ -101,7 +101,7 @@ public final class UserLexicon {
     }
 
     private synchronized void addUses(final String word, final int uses) {
-        if (word == null) return;
+        if (PrivateTyping.isActive() || word == null) return;
         final String w = fold(word);
         if (w.isEmpty() || w.length() < 2) return;
         final int old = mCounts.containsKey(w) ? mCounts.get(w) : 0;

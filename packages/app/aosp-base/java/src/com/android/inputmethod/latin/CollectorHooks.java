@@ -40,6 +40,7 @@ public final class CollectorHooks {
      *  of the typed-word buffer prevents trail letters from being mistaken for
      *  a committed word (the source of keysmash in suggestion events). */
     public static void onGestureStarted() {
+        if (PrivateTyping.isActive()) return;
         sGestureActive = true;
         sTypedWord.setLength(0);
     }
@@ -55,7 +56,7 @@ public final class CollectorHooks {
                                int kbWidth, int kbHeight, float[] keys, float[] area) {
         // recordDiagnostics runs for every suggestion pass, including plain
         // typing. Only traces collected inside a real AOSP gesture are data.
-        if (!sGestureActive) return;
+        if (!sGestureActive || PrivateTyping.isActive()) return;
         if (tracker == null || decoded == null || decoded.length == 0) return;
         // The native decoder calls recordDiagnostics several times for one
         // gesture. Drop repeated traces of the same shape within a short window.
@@ -104,7 +105,7 @@ public final class CollectorHooks {
     /** Feed a key code point from LatinIME.onCodeInput. Letters/digits are
      *  accumulated; a separator flushes the pending word as a commit event. */
     public static void onKey(int codePoint) {
-        if (tracker == null) return;
+        if (tracker == null || PrivateTyping.isActive()) return;
         // During a glide the finger crosses keys that fire onCodeInput, but
         // those are trail points, not typed characters. The real committed word
         // arrives separately; counting trail letters here produced keysmash.
@@ -127,7 +128,7 @@ public final class CollectorHooks {
     }
 
     public static void onWordCommitted(String typed) {
-        if (tracker == null || typed == null || typed.isEmpty()) return;
+        if (tracker == null || PrivateTyping.isActive() || typed == null || typed.isEmpty()) return;
         CorrectionTracker.WordCommit commit = tracker.onWordCommitted(
                 typed, pendingSwipeWord, pendingSwipeId, System.currentTimeMillis());
         if (commit != null) {
@@ -137,29 +138,38 @@ public final class CollectorHooks {
     }
 
     public static void onBackspace(String deleted) {
-        if (tracker == null) return;
+        if (tracker == null || PrivateTyping.isActive()) return;
         CorrectionTracker.Event e = tracker.onBackspace(deleted, System.currentTimeMillis());
         if (e != null) CollectorClient.postCorrection(e);
     }
 
     public static void onSuggestionsShown(String prefix, List<String> shown,
                                           boolean fallback) {
-        if (tracker == null) return;
+        if (tracker == null || PrivateTyping.isActive()) return;
         tracker.onSuggestionsShown(prefix, shown, System.currentTimeMillis());
         if (fallback) CollectorClient.postCorrection(tracker.onFallbackGeneric(System.currentTimeMillis()));
     }
 
     public static void onSuggestionSelected(int index) {
-        if (tracker == null) return;
+        if (tracker == null || PrivateTyping.isActive()) return;
         CollectorClient.postCorrection(tracker.onSuggestionSelected(index, System.currentTimeMillis()));
         clearPendingSwipe();
     }
 
     public static void onAsrWord(String raw, String replacement, int distance,
                                  int frequency, String voiceId) {
-        if (tracker == null) return;
+        if (tracker == null || PrivateTyping.isActive()) return;
         CollectorClient.postCorrection(tracker.onAsrCorrection(
                 raw, replacement, distance, frequency, voiceId, System.currentTimeMillis()));
+    }
+
+    /**
+     * Drops the unfinished word and swipe, which belong to the field that lost the focus.
+     */
+    public static void onFieldChanged() {
+        sTypedWord.setLength(0);
+        sGestureActive = false;
+        clearPendingSwipe();
     }
 
     private static void clearPendingSwipe() {

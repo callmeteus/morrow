@@ -37,6 +37,7 @@
     <string name="spoken_description_to_alpha" msgid="5322272819833640065">"Letras"</string>
     <string name="spoken_description_to_numeric" msgid="3548068682242334441">"Números"</string>
     <string name="spoken_description_settings" msgid="1073932784786491619">"Configurações"</string>
+    <string name="spoken_description_incognito">Modo anônimo: o que você digita não fica salvo</string>
     <string name="spoken_description_tab" msgid="568279792087139829">"Tab"</string>
     <string name="spoken_description_space" msgid="1250020733893233844">"Espaço"</string>
     <string name="spoken_description_mic" msgid="6886663336601712754">"Entrada de texto por voz"</string>

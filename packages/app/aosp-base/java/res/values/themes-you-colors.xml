@@ -4,17 +4,22 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
-    <color name="keyboard_background_you">@android:color/system_neutral1_50</color>
+    <!-- gti.dev: follows the phone colors through the third accent, which gives Morrow a look of
+         its own; Gboard uses the first and the second. -->
+    <color name="keyboard_background_you">@android:color/system_accent3_50</color>
     <!-- Keys -->
     <color name="keyboard_key_normal_color_you">@android:color/system_neutral1_0</color>
     <color name="keyboard_key_pressed_color_you">@android:color/system_neutral1_100</color>
     <color name="keyboard_key_text_color_you">@android:color/system_neutral1_900</color>
-    <!-- gti.dev: subtle Gboard slate with a hint of purple (#484558 sampled from ref). -->
-    <color name="keyboard_key_functional_normal_color_you">#FF484558</color>
-    <color name="keyboard_key_functional_pressed_color_you">#FF5D5A70</color>
+    <!-- gti.dev: functional keys carry a hint of the accent color. -->
+    <color name="keyboard_key_functional_normal_color_you">@android:color/system_accent3_100</color>
+    <color name="keyboard_key_functional_pressed_color_you">@android:color/system_accent3_200</color>
     <color name="keyboard_key_functional_text_color_you">@android:color/system_neutral1_900</color>
-    <color name="keyboard_key_action_normal_color_you">#FF484558</color>
-    <color name="keyboard_key_action_pressed_color_you">#FF5D5A70</color>
+    <color name="keyboard_key_action_normal_color_you">@android:color/system_accent3_300</color>
+    <color name="keyboard_key_action_pressed_color_you">@android:color/system_accent3_400</color>
+    <color name="keyboard_key_action_text_color_you">@android:color/system_neutral1_900</color>
+    <color name="keyboard_key_switch_normal_color_you">@android:color/system_accent3_200</color>
+    <color name="keyboard_key_switch_pressed_color_you">@android:color/system_accent3_300</color>
     <color name="shift_normal_color_you">@android:color/system_neutral1_900</color>
     <color name="shift_locked_color_you">@android:color/system_neutral1_900</color>
     <color name="icon_color_you">@android:color/system_neutral1_900</color>
@@ -24,7 +29,7 @@
     <color name="auto_correct_color_you">@android:color/system_neutral1_900</color>
     <color name="suggested_word_color_you">@android:color/system_neutral1_900</color>
     <!-- Gesture input -->
-    <color name="gesture_trail_color_you">@android:color/system_accent1_500</color>
+    <color name="gesture_trail_color_you">@android:color/system_accent3_500</color>
     <color name="gesture_floating_preview_text_color_you">@android:color/system_neutral1_1000</color>
     <!-- Misc -->
     <color name="highlight_color_you">@android:color/system_accent1_500</color>

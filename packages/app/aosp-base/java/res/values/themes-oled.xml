@@ -8,6 +8,8 @@
         <item name="emojiTabBarBackground">@color/keyboard_background_oled</item>
         <item name="emojiTabHighlightColor">@color/key_functional_text_color_oled</item>
         <item name="keyIconTint">@color/icon_color_oled</item>
+        <item name="actionKeyIconTint">@color/icon_color_oled</item>
+        <item name="toolbarPillBackground">@drawable/toolbar_pill</item>
         <item name="inputViewStyle">@style/InputView.LXX</item>
         <item name="keyboardStyle">@style/Keyboard.OLED</item>
         <item name="keyboardViewStyle">@style/KeyboardView.OLED</item>

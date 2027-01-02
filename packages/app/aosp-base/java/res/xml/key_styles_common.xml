@@ -140,10 +140,11 @@
         latin:keySpec="!text/keylabel_to_symbol|!code/key_switch_alpha_symbol"
         latin:keyLabelFlags="preserveCase|followFunctionalTextColor"
         latin:keyActionFlags="noKeyPreview"
-        latin:backgroundType="action" />
+        latin:backgroundType="layoutSwitch" />
     <key-style
         latin:styleName="toAlphaKeyStyle"
         latin:keySpec="!text/keylabel_to_alpha|!code/key_switch_alpha_symbol"
+        latin:backgroundType="layoutSwitch"
         latin:parentStyle="baseForLayoutSwitchKeyStyle" />
     <key-style
         latin:styleName="toMoreSymbolKeyStyle"

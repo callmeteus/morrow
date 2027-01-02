@@ -10,7 +10,7 @@
     android:viewportHeight="960"
     android:autoMirrored="true">
     <path
-        android:fillColor="?attr/keyIconTint"
+        android:fillColor="?attr/actionKeyIconTint"
         android:pathData="M360,720L120,480L360,240L416,296L272,440L760,440L760,280L840,280L840,520L272,520L416,664L360,720Z"/>
 </vector>
 
